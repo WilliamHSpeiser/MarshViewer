@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,400;0,700;1,400;1,700&display=swap">
   <link rel="stylesheet" href="theme.css?v=20261208a">
   <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="pool-viewer.css?v=20261208c">
+  <link rel="stylesheet" href="pool-viewer.css?v=20261208g">
   <link rel="stylesheet" href="massmarsh/portal.css?v=20261208a">
   <style>
     /* header laid out like massmarshviewer.com: 70 px, #fafafa, 50 px logo, 400 x 38 white rounded search box */
@@ -20,7 +20,12 @@
     /* banner image (UMass Amherst, Massachusetts Geological Survey, MassMarsh, NE CASC), laid out as the massmarshviewer.com banner */
     .mm-banner { flex: 0 1 auto; min-width: 0; overflow: hidden; }
     .mm-banner img { height: 50px; width: auto; display: block; padding-right: 20px; box-sizing: content-box; mix-blend-mode: multiply; object-fit: contain; object-position: left center; }   /* multiply: the white background takes the header colour; contain: never stretched when a narrow screen squeezes it */
-    .mm-search { position: relative; display: flex; align-items: center; flex: 0 1 400px; min-width: 120px; height: 38px; background: #fff; border: 0; border-radius: 8px; padding: 0; margin: 0; color: rgba(0,0,0,0.87); box-sizing: border-box; }
+    /* The search box is centred over the map (the page right of the 420 px side panel) while that keeps it clear of the banner;
+       on narrower windows it sits right after the banner. margin = panel + (header - panel) / 2 - search / 2 - (16 px + banner),
+       floored at 0; 100% is the header's content width (header - 32 px). */
+    .mm-header { --mv-panel-w: 420px; --mv-banner-w: 420px; --mv-search-w: 400px; }
+    .mm-search { position: relative; display: flex; align-items: center; flex: 0 1 var(--mv-search-w); min-width: 120px; height: 38px; background: #fff; border: 0; border-radius: 8px; padding: 0; margin: 0; color: rgba(0,0,0,0.87); box-sizing: border-box;
+      margin-left: max(0px, calc(var(--mv-panel-w) + (100% + 32px - var(--mv-panel-w)) / 2 - var(--mv-search-w) / 2 - 16px - var(--mv-banner-w))); }
     .mm-search-icon { flex: 0 0 auto; width: 20px; height: 20px; margin: 0 14px; color: rgba(0,0,0,0.87); }
     .mm-search-input { flex: 1 1 auto; min-width: 0; height: 35px; border: 0; outline: none; background: #fff; border-radius: 8px; font: 14px Arial, sans-serif; color: #000; padding: 1px 2px; margin: 0; }
     .mm-search-input::placeholder { color: #757575; }
@@ -96,7 +101,7 @@
   <script src="https://unpkg.com/georaster-layer-for-leaflet@3.10.0/dist/georaster-layer-for-leaflet.min.js"></script>
   <script src="https://unpkg.com/pmtiles@3.2.1/dist/pmtiles.js"></script>
   <script>window.MM_DATA_BASE = 'data/';</script>
-  <script src="massmarsh/core.js?v=20261208b"></script>
+  <script src="massmarsh/core.js?v=20261208g"></script>
   <!-- tool modules: the Hydrology Viewer is built; the other landing entries are placeholders until their tools are ported
        (the remaining massmarsh/tool-*.js are the MassMarsh originals, not loaded yet) -->
   <script src="massmarsh/tool-hydrology.js?v=20261208e"></script>

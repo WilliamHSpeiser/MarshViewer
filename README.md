@@ -15,6 +15,11 @@ d3f5c56) and stripped down. The two sites are separate repos; changes are not sh
 - massmarsh/core.js: the shared core of the MassMarsh portal (map, panel UI helpers, selection step, charts, uploads). MarshViewer
   changes are listed in its header comment. No data server is configured (HOSTS is empty); marsh units and pools are read from
   data/ in this repo.
+- Header: the place search box is centred over the map and falls back to the right of the banner on narrow windows (CSS in
+  index.html). Basemap menu (layers button, inside a tool): a time slider over Esri World Imagery Wayback, right end = current
+  imagery; it lists the versions whose imagery differs at the map centre (same method as enviroviewer.com tools/wayback.js),
+  works from zoom 12, and shows the capture date at the map centre. data/wayback/waybackconfig.json is the saved fallback of
+  Esri's live catalogue.
 - massmarsh/tool-hydrology.js: the Hydrology Viewer. Step 1 is the core's assessment-area selection (marsh units of ME, NH, MA
   and CT, or a drawn shape). Step 2 has three drop-downs: Pools (built), Channels and Ditches (placeholders). Pools draws the
   pools of the area coloured by their Landsat MNDWI slope, a cumulative distribution of pool sizes and a histogram of growth

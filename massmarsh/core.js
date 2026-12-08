@@ -1,7 +1,8 @@
 /* MarshViewer (marshviewer.com) -- shared core, copied on 2026-12-08 from the MassMarsh Remote Sensing Portal core
  * (massmarshviewer.com, MassMarsh-Portal-Test repo, commit d3f5c56). MarshViewer changes so far: brand and landing page,
  * New England start view, no data server until northeast-wide data is published (HOSTS), listserv removed, marsh units
- * and pools read from this repo's data/ folder for the New England states (load('units'), load('pools')). The notes
+ * and pools read from this repo's data/ folder for the New England states (load('units'), load('pools')), basemap menu =
+ * Esri World Imagery Wayback time slider (wb*, basemapItems) instead of the MassMarsh imagery catalogue. The notes
  * below describe the MassMarsh data layout the tool modules were written for and are kept for the port of the tools.
  *
  * MassMarsh Remote Sensing Portal -- shared core for the server-native re-implementation of the Earth Engine app.
@@ -81,7 +82,7 @@ window.MM = (function () {
   // empty canvas then swallowed every click on the pools/units drawn below it ("only panning works" after a box select).
   var canvas = L.canvas({ padding: 0.5, tolerance: 5 });
   var map = L.map('map', { preferCanvas: true, renderer: canvas, zoomControl: true }).setView([44.0, -70.9], 7);   // New England (MassMarsh: [41.7, -70.5], 9)
-  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Imagery: Esri, Maxar, Earthstar Geographics' }).addTo(map);
+  var worldImagery = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Imagery: Esri, Maxar, Earthstar Geographics' }).addTo(map);   // the current imagery; hidden while a Wayback version is shown (wbSet)
   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, opacity: 0.9, zIndex: 5 }).addTo(map);
   var layers = { base: null, selected: null, highlight: null, drawn: null, tool: {} };
   function removeLayer(k) { if (layers[k]) { map.removeLayer(layers[k]); layers[k] = null; } }
@@ -428,6 +429,7 @@ window.MM = (function () {
   var TOOL_LABELS = { hydrology_viewer: 'Hydrology Viewer', assessment_report: 'Marsh Assessment Report', restoration_report: 'Restoration Efficacy Report', comprehensive_report: 'Comprehensive Report', pool_viewer: 'Pool Viewer', ditch_viewer: 'Ditch Viewer', raster_viewer: 'Raster Viewer', data_viewer: 'Your Data Viewer', comprehensive_viewer: 'Comprehensive Viewer', uvvr_viewer: 'UVVR Viewer', lidar_viewer: 'LiDAR Viewer', historical_imagery: 'Historical Imagery Viewer' };
   function showLanding() {
     if (basemapCtl) basemapCtl.getContainer().style.display = 'none';      // historical basemaps are a tool feature, not a landing-page one
+    wbSet(null);                                              // back on the landing page: the current imagery again
     exitTool(); S.mode = 'landing'; S.step = 0; clearSide();
     if (S.only) {                                             // standalone page for one tool (tools/pool-viewer.html)
       var t = tools[S.only]; titlePanel(t ? t.label : S.only);
@@ -1228,7 +1230,7 @@ window.MM = (function () {
   function catYear(im) { var t = String(im.year), m = t.match(/(\d{4})/); return m ? +m[1] + (/\ds\b/.test(t) ? 5 : 0) : 9999; }
   function areaBbox() { if (S.selection) return S.selection.bbox; var b = map.getBounds(); return [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]; }
   function setBasemap(im) {
-    if (basemapLayer) { map.removeLayer(basemapLayer); basemapLayer = null; } basemap = im || null;
+    if (basemapLayer) { map.removeLayer(basemapLayer); basemapLayer = null; } basemap = im || null; if (im) wbSet(null);
     if (!im || typeof pmtiles === 'undefined') return;
     basemapLayer = pmtiles.leafletRasterLayer(new pmtiles.PMTiles(serverUrl('imagery/' + im.file)), { maxNativeZoom: im.maxzoom || 18, maxZoom: 20, minZoom: im.minzoom || 8, zIndex: 2, attribution: IMG_SOURCE[im.source] || im.source }).addTo(map);
   }
@@ -1253,18 +1255,146 @@ window.MM = (function () {
     if (layers.base && layers.base.setStyle) layers.base.setStyle(S.hideUnits ? { opacity: 0, fillOpacity: 0 } : { opacity: 1, fillOpacity: layers.base._mmFill === undefined ? 0.125 : layers.base._mmFill });
     if (layers.highlight) { if (S.hideOutline) layers.highlight.setStyle({ opacity: 0 }); else { var nm = layers.highlight._name; drawHighlightInner(null, nm); } }   // the glow has two strokes with their own opacities, so showing it again redraws it
   }
+  // ---------- basemap time slider: Esri World Imagery Wayback (every published version of World Imagery since 2014) ----------
+  // Same sources and method as the Wayback tool of enviroviewer.com (tools/wayback.js): the catalogue is Esri's waybackconfig.json
+  // (data/wayback/waybackconfig.json is a saved fallback); tiles come from the Wayback WMTS, one release number per version; the
+  // versions offered for an area are those whose tile under the map centre really differs: each version's tilemap names the release
+  // that holds the tile ("select"), versions sharing a source release are one, and the survivors' tile bytes are compared to drop
+  // reprocessed duplicates. The slider's right end is the current World Imagery (the default basemap layer); sliding left goes back
+  // in time, as the historical imagery slider of Google Earth Pro. Dates are Esri's publication dates of each version; the capture
+  // date of the imagery at the map centre is read from the version's metadata service (slow: 5 to 20 s).
+  var WB = { CONFIG: 'https://s3-us-west-2.amazonaws.com/config.maptiles.arcgis.com/waybackconfig.json', FALLBACK: DATA_BASE + 'wayback/waybackconfig.json',
+    TILES: 'https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer', CONCURRENCY: 12,
+    MIN_ZOOM: 12,                                             // zoomed out further, the tile under the map centre changes in most of the ~200 versions: too many to check and to slide through
+    BLANK: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==' };
+  var wb = { releases: null, byNum: {}, loading: null, active: null, layer: null, scan: null, abort: null, ui: null, metaToken: 0, moveTimer: null };
+  function wbCatalogue() {                                    // [{num, date 'YYYY-MM-DD', metaUrl}] newest first
+    if (wb.loading) return wb.loading;
+    function parse(cfg) {
+      var out = []; Object.keys(cfg).forEach(function (k) { var it = cfg[k], m = /(\d{4}-\d{2}-\d{2})/.exec(it.itemTitle || ''); if (m) out.push({ num: parseInt(k, 10), date: m[1], metaUrl: it.metadataLayerUrl || null }); });
+      out.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : b.num - a.num; });
+      if (!out.length) throw new Error('empty Wayback catalogue');
+      wb.releases = out; wb.byNum = {}; out.forEach(function (r) { wb.byNum[r.num] = r; }); return out;
+    }
+    wb.loading = fetch(WB.CONFIG, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .catch(function () { return fetch(WB.FALLBACK).then(function (r) { if (!r.ok) throw new Error('Wayback catalogue HTTP ' + r.status); return r.json(); }); })
+      .then(parse).catch(function (e) { wb.loading = null; throw e; });
+    return wb.loading;
+  }
+  function wbSet(num) {                                       // null: the current World Imagery (default layer); a release number: that Wayback version
+    if (wb.layer) { map.removeLayer(wb.layer); wb.layer = null; }
+    if (num === null || num === undefined || !wb.byNum[num]) { wb.active = null; worldImagery.setOpacity(1); return; }
+    wb.active = num;
+    wb.layer = L.tileLayer(WB.TILES + '/tile/' + num + '/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 19, zIndex: 2, errorTileUrl: WB.BLANK, attribution: 'Esri World Imagery Wayback, version of ' + wb.byNum[num].date }).addTo(map);
+    worldImagery.setOpacity(0);                               // the current imagery must not show through where an old version has no tile
+  }
+  function wbCentreTile() {
+    var z = Math.min(19, Math.max(3, Math.round(map.getZoom()))), c = map.getCenter(), n = Math.pow(2, z), lat = Math.max(-85.05, Math.min(85.05, c.lat));
+    return { z: z, x: Math.floor(((c.lng + 180) / 360 + 1) % 1 * n), y: Math.floor((1 - Math.log(Math.tan(lat * Math.PI / 180) + 1 / Math.cos(lat * Math.PI / 180)) / Math.PI) / 2 * n) };
+  }
+  function wbSameBytes(a, b) { if (a.byteLength !== b.byteLength) return false; var x = new Uint8Array(a), y = new Uint8Array(b); for (var i = 0; i < x.length; i++) if (x[i] !== y[i]) return false; return true; }
+  // the versions whose imagery differs at the map centre, oldest first: [{num, date}]; cached for the centre tile
+  function wbStops(onProgress) {
+    return wbCatalogue().then(function (releases) {
+      var t = wbCentreTile(), key = t.z + '/' + t.x + '/' + t.y;
+      if (wb.scan && wb.scan.key === key) return wb.scan;
+      if (wb.abort) wb.abort.abort(); var ctl = wb.abort = new AbortController();
+      var results = {}, queue = releases.slice(), done = 0;
+      function worker() {
+        var r = queue.shift(); if (!r || ctl.signal.aborted) return Promise.resolve();
+        return fetch(WB.TILES + '/tilemap/' + r.num + '/' + t.z + '/' + t.y + '/' + t.x, { signal: ctl.signal }).then(function (resp) { return resp.ok ? resp.json() : null; })
+          .then(function (j) { results[r.num] = (j && j.valid !== false && j.data && j.data[0] === 1) ? { source: (j.select && j.select[0]) || r.num } : null; })
+          .catch(function () { results[r.num] = null; })
+          .then(function () { done++; if (onProgress && !ctl.signal.aborted && done % 20 === 0) onProgress(done, releases.length); return worker(); });
+      }
+      var workers = []; for (var i = 0; i < WB.CONCURRENCY; i++) workers.push(worker());
+      return Promise.all(workers).then(function () {
+        if (ctl.signal.aborted) throw new Error('aborted');
+        var seen = {}, cand = [];                           // one candidate per source release, newest first
+        releases.forEach(function (r) { var res = results[r.num]; if (!res) return; var src = wb.byNum[res.source] ? res.source : r.num; if (!seen[src]) { seen[src] = true; cand.push(src); } });
+        cand.sort(function (a, b) { return wb.byNum[a].date < wb.byNum[b].date ? 1 : -1; });
+        if (cand.length <= 1) return cand;
+        return Promise.all(cand.map(function (num) { return fetch(WB.TILES + '/tile/' + num + '/' + t.z + '/' + t.y + '/' + t.x, { signal: ctl.signal }).then(function (resp) { return resp.ok ? resp.arrayBuffer() : null; }).catch(function () { return null; }); })).then(function (bufs) {
+          var kept = [], prev = null;                       // oldest to newest: keep a version when its tile differs from the previous kept one
+          for (var i = cand.length - 1; i >= 0; i--) { var b = bufs[i]; if (b && prev && wbSameBytes(b, prev)) continue; kept.push(cand[i]); if (b) prev = b; }
+          return kept.reverse();
+        });
+      }).then(function (kept) {
+        if (ctl.signal.aborted) throw new Error('aborted');
+        wb.scan = { key: key, zoom: t.z, stops: kept.map(function (num) { return { num: num, date: wb.byNum[num].date }; }).reverse() };   // oldest first
+        return wb.scan;
+      });
+    });
+  }
+  function wbCaptured(rel) {                                  // capture date, resolution and source of a version's imagery at the map centre (null when not available)
+    if (!rel || !rel.metaUrl) return Promise.resolve(null);
+    var c = map.getCenter(), layer = Math.min(13, Math.max(0, 23 - Math.round(map.getZoom())));
+    var q = 'f=json&geometry=' + c.lng + ',' + c.lat + '&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&returnGeometry=false&outFields=SRC_DATE2,SRC_RES,SRC_DESC,NICE_DESC,DrawOrder';
+    return withTimeout(fetch(rel.metaUrl + '/' + layer + '/query?' + q).then(function (r) { return r.json(); }), 60000).then(function (j) {
+      var f = (j && j.features) || []; if (!f.length) return null; f.sort(function (a, b) { return (b.attributes.DrawOrder || 0) - (a.attributes.DrawOrder || 0); }); return f[0].attributes;
+    }).catch(function () { return null; });
+  }
   function basemapItems(dd, close) {
     ddItem(dd, null, (S.hideUnits ? 'Show' : 'Hide') + ' marsh outlines (unit boundaries and selected area)', function () { close(); S.hideUnits = S.hideOutline = !S.hideUnits; applyOutlineVisibility(); }, false);   // one switch for both cyan outlines
-    dd.appendChild(el('div', 'pv-maptool-note', 'Basemap:'));
-    ddItem(dd, null, 'Esri World Imagery (default)', function () { close(); setBasemap(null); }, !basemap);
-    var note = el('div', 'pv-maptool-note', 'Loading the imagery available for this area...'); dd.appendChild(note);
-    imageryCatalog().then(function (cat) {
-      note.remove(); var b = areaBbox();
-      var list = (cat.images || []).filter(function (im) { return im.footprint && bboxIntersects(featureBbox({ geometry: im.footprint }), b); }).sort(function (p, q) { return catYear(p) - catYear(q); });
-      if (!list.length) dd.appendChild(el('div', 'pv-maptool-note', 'No historical imagery covers this area.'));
-      list.forEach(function (im) { ddItem(dd, null, im.year + ' - ' + (IMG_SOURCE[im.source] || im.source) + ' (' + im.type + ')', function () { close(); setBasemap(im); }, !!(basemap && basemap.key === im.key)); });
-    }).catch(function () { note.textContent = 'The imagery catalog is not reachable.'; });
+    dd.classList.add('pv-maptool-wide');
+    var box = el('div', 'pv-wb'); dd.appendChild(box);
+    box.appendChild(el('div', 'pv-wb-h', 'Basemap: Esri World Imagery through time'));
+    var cur = el('div', 'pv-wb-cur', 'Current imagery'); box.appendChild(cur);
+    var sl = el('input', 'pv-wb-slider'); sl.type = 'range'; sl.min = 0; sl.max = 1; sl.step = 1; sl.value = 1; sl.disabled = true; sl.setAttribute('aria-label', 'Imagery version, oldest to current'); box.appendChild(sl);   // shown at the right end: the current imagery
+    var ticks = el('div', 'pv-wb-ticks'); box.appendChild(ticks);
+    var ends = el('div', 'pv-wb-ends'); var endL = el('span', '', ''), endR = el('span', '', 'Current'); ends.appendChild(endL); ends.appendChild(endR); box.appendChild(ends);
+    var cap = el('div', 'pv-wb-cap', ''); box.appendChild(cap);
+    var back = button('Show the current imagery', function () { wbSet(null); if (ui.stops.length > 1 && !sl.disabled) { sl.value = ui.stops.length - 1; show(ui.stops.length - 1); } else { label(-1); cap.textContent = ''; } backVis(); }, 'pv-wb-back'); back.type = 'button'; box.appendChild(back);
+    function backVis() { back.style.display = wb.active === null ? 'none' : ''; }
+    var note = el('div', 'pv-maptool-note', 'Checking which imagery versions are available here...'); note.style.padding = '4px 0 0 0'; box.appendChild(note);
+    var ui = wb.ui = { dd: dd, stops: [], capTimer: null }; var metaToken = 0;
+    function isCurrent(i) { return i >= ui.stops.length - 1; }
+    function label(i) {
+      var s = ui.stops[i]; if (!s) { cur.textContent = wb.active !== null ? 'Imagery version of ' + wb.byNum[wb.active].date : 'Current imagery'; return; }
+      cur.textContent = isCurrent(i) ? 'Current imagery (version of ' + s.date + ')' : 'Imagery version of ' + s.date;
+    }
+    function captured(i) {                                   // after the slider rests: when the imagery at the map centre was taken
+      clearTimeout(ui.capTimer); var s = ui.stops[i]; cap.textContent = ''; if (!s) return; var token = ++metaToken;
+      ui.capTimer = setTimeout(function () {
+        if (wb.ui !== ui || token !== metaToken) return; cap.textContent = 'Reading the capture date at the map centre (Esri\'s metadata service can take 5 to 20 s)...';
+        wbCaptured(wb.byNum[s.num]).then(function (a) {
+          if (wb.ui !== ui || token !== metaToken) return;
+          cap.textContent = (a && a.SRC_DATE2 !== null && a.SRC_DATE2 !== undefined) ? 'Captured ' + new Date(a.SRC_DATE2).toISOString().slice(0, 10) + (a.SRC_RES !== null && a.SRC_RES !== undefined ? ', ' + a.SRC_RES + ' m' : '') + (a.SRC_DESC ? ', ' + a.SRC_DESC : '') + ' (at the map centre).' : 'Capture date not available at the map centre.';
+        });
+      }, 900);
+    }
+    function show(i) { var s = ui.stops[i]; if (!s) return; wbSet(isCurrent(i) ? null : s.num); label(i); captured(i); backVis(); }
+    function fill(scan) {
+      if (wb.ui !== ui) return; var stops = ui.stops = scan.stops, n = stops.length; ticks.innerHTML = '';
+      if (n <= 1) {                                          // nothing to slide through here
+        if (wb.active !== null) wbSet(null);
+        sl.min = 0; sl.max = 1; sl.value = 1; sl.disabled = true; endL.textContent = ''; label(0); captured(0);
+        note.textContent = n ? 'Only one version of the imagery exists at the map centre at zoom ' + scan.zoom + '.' : 'No imagery tile under the map centre at zoom ' + scan.zoom + '; zoom out or move the map.'; backVis(); return;
+      }
+      var i = n - 1;                                         // where the slider stands: the version shown now, or the newest one not after it
+      if (wb.active !== null) { var d = wb.byNum[wb.active].date; i = 0; stops.forEach(function (s, k) { if (s.date <= d) i = k; }); if (stops[i].num !== wb.active || isCurrent(i)) wbSet(isCurrent(i) ? null : stops[i].num); }
+      sl.min = 0; sl.max = n - 1; sl.value = i; sl.disabled = false; endL.textContent = stops[0].date; label(i); captured(i);
+      stops.forEach(function (s, k) { var tk = el('span'); tk.style.left = (n === 1 ? 100 : k / (n - 1) * 100) + '%'; tk.title = s.date; ticks.appendChild(tk); });
+      note.textContent = n + ' versions with different imagery at the map centre (zoom ' + scan.zoom + '). Slide left to go back in time. Dates are when Esri published each version.'; backVis();
+    }
+    function refresh() {
+      if (wb.ui !== ui) return; backVis();
+      if (map.getZoom() < WB.MIN_ZOOM) {                    // too far out: no check, the slider waits at its right end
+        if (wb.abort) wb.abort.abort(); ui.stops = []; ticks.innerHTML = ''; endL.textContent = ''; sl.min = 0; sl.max = 1; sl.value = 1; sl.disabled = true; label(-1); clearTimeout(ui.capTimer); cap.textContent = '';
+        note.textContent = 'Zoom in to slide through earlier imagery: the slider works from zoom ' + WB.MIN_ZOOM + ' and the map is at zoom ' + Math.round(map.getZoom()) + '.'; return;
+      }
+      note.textContent = 'Checking which imagery versions are available here...'; sl.disabled = true;   // the slider keeps its place and waits for the versions of this map centre
+      wbStops(function (done, total) { if (wb.ui === ui) note.textContent = 'Checking imagery versions at the map centre: ' + done + ' of ' + total + '...'; })
+        .then(fill).catch(function (e) { if (wb.ui !== ui || (e && e.message === 'aborted')) return; note.textContent = 'The Esri Wayback imagery archive is not reachable right now.'; });
+    }
+    ui.refresh = refresh;
+    sl.addEventListener('input', function () { show(+sl.value); });
+    refresh();
   }
+  map.on('moveend', function () {                            // the menu left open while the map moves: the versions follow the new map centre
+    clearTimeout(wb.moveTimer); var ui = wb.ui; if (!ui || ui.dd.style.display === 'none' || !document.body.contains(ui.dd)) return;
+    wb.moveTimer = setTimeout(function () { if (wb.ui === ui && ui.dd.style.display !== 'none') ui.refresh(); }, 700);
+  });
   // ---------- place search (top left): OpenStreetMap Nominatim, no key needed; results biased to the northeastern United States (Maine to Virginia); 'lat, lon' goes straight there ----------
   var searchCtl = null;
   function bindSearch(inp, dd) {                              // place search behaviour on an input + dropdown (page header box or map control)
@@ -1298,7 +1428,7 @@ window.MM = (function () {
   function placeMapTools() {
     if (measureCtl) map.removeControl(measureCtl); if (basemapCtl) map.removeControl(basemapCtl);
     measureCtl = mapToolControl('measure', ICONS.ruler, 'Measure distances and areas', measureItems).addTo(map);
-    if (typeof pmtiles !== 'undefined') { basemapCtl = mapToolControl('basemap', ICONS.layers, 'Basemap: historical imagery available for this area', basemapItems).addTo(map); if (!S.activeTool) basemapCtl.getContainer().style.display = 'none'; }   // shown inside the tools only
+    if (typeof pmtiles !== 'undefined') { basemapCtl = mapToolControl('basemap', ICONS.layers, 'Layers and basemap: Esri imagery through time', basemapItems).addTo(map); if (!S.activeTool) basemapCtl.getContainer().style.display = 'none'; }   // shown inside the tools only
   }
   map.on('click', closeMapTools);
   function busy(st) { return !!st.loading && Date.now() - (st.loadingSince || 0) < 45000; }   // a stuck 'loading' flag must not block clicks forever
