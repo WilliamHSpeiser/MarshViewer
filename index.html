@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MarshViewer Remote Sensing Portal</title>
+  <meta name="description" content="MarshViewer, an interactive remote sensing portal observing salt marshes in the northeastern United States, brought to you by the Northeast Climate Adaptation Science Center.">
+  <link rel="icon" type="image/svg+xml" href="assets/necasc-logo.svg">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,400;0,700;1,400;1,700&display=swap">
+  <link rel="stylesheet" href="theme.css?v=20261208a">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="pool-viewer.css?v=20261208a">
+  <link rel="stylesheet" href="massmarsh/portal.css?v=20261208a">
+  <style>
+    /* header laid out like massmarshviewer.com: 70 px, #fafafa, 50 px logo, 400 x 38 white rounded search box */
+    .mm-header { background: #fafafa; border-bottom: 1px solid #e0e0e0; height: 70px; position: sticky; top: 0; z-index: 1200; box-sizing: border-box; }
+    .mm-header-inner { height: 100%; display: flex; align-items: center; padding: 0 16px; box-sizing: border-box; }
+    /* NECASC logo mark with the centre name set beside it, as in the header of necasc.umass.edu */
+    .mm-banner { flex: 0 1 auto; min-width: 0; overflow: hidden; display: flex; align-items: center; text-decoration: none; padding-right: 20px; }
+    .mm-banner img { height: 50px; width: 50px; display: block; flex: 0 0 auto; }
+    .mm-banner-text { display: flex; flex-direction: column; margin-left: 10px; min-width: 0; white-space: nowrap; font-family: "Open Sans", Roboto, Arial, sans-serif; line-height: 1.15; }
+    .mm-banner-name { font-size: 22px; color: #000; }
+    .mm-banner-sub { font-size: 11px; color: var(--mv-blue-dark); }
+    .mm-search { position: relative; display: flex; align-items: center; flex: 0 1 400px; min-width: 120px; height: 38px; background: #fff; border: 0; border-radius: 8px; padding: 0; margin: 0; color: rgba(0,0,0,0.87); box-sizing: border-box; }
+    .mm-search-icon { flex: 0 0 auto; width: 20px; height: 20px; margin: 0 14px; color: rgba(0,0,0,0.87); }
+    .mm-search-input { flex: 1 1 auto; min-width: 0; height: 35px; border: 0; outline: none; background: #fff; border-radius: 8px; font: 14px Arial, sans-serif; color: #000; padding: 1px 2px; margin: 0; }
+    .mm-search-input::placeholder { color: #757575; }
+    .mm-search-input::-webkit-search-cancel-button { -webkit-appearance: none; }
+    .mm-search .pv-search-dd { top: 38px; left: 0; width: 100%; min-width: 260px; border-color: #ccc; border-radius: 0; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+    .mm-header-right { margin-left: auto; display: flex; align-items: center; gap: 14px; font-size: 13px; color: #334155; white-space: nowrap; padding-left: 16px; }
+    .mm-header-right a { color: #334155; text-decoration: none; } .mm-header-right a:hover { color: var(--mv-blue); text-decoration: underline; }
+    .mm-beta { background: var(--mv-green-dark); color: #fff; border-radius: 4px; padding: 2px 8px; font-weight: 600; letter-spacing: 0.04em; font-size: 12px; }
+    @media (max-width: 700px) { .mm-header { height: 56px; } .mm-banner { padding-right: 10px; } .mm-banner img { height: 36px; width: 36px; } .mm-banner-name { font-size: 16px; } .mm-banner-sub { display: none; } .mm-search { height: 34px; } .mm-search-icon { margin: 0 8px; } .mm-header-right { font-size: 12px; gap: 8px; padding-left: 8px; } }
+  </style>
+  <style>
+    /* Welcome pop-up */
+    #overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); display: flex; align-items: center; justify-content: center; z-index: 9999; backdrop-filter: blur(4px); }
+    #overlay.hidden { display: none; }
+    .popup { position: relative; background: #fff; border-radius: 12px; padding: 2.5rem 2rem 2rem; max-width: 480px; width: 90%; text-align: center; box-shadow: 0 8px 30px rgba(0,0,0,0.3); font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; border-top: 6px solid var(--mv-green-dark); }
+    .popup h2 { font-size: 1.4rem; margin-bottom: 0.5rem; }
+    .popup h2 .brand { color: var(--mv-blue); }
+    .popup h2 .subtitle { color: #1a1a1a; font-weight: 400; font-style: italic; }
+    .popup p { font-size: 0.95rem; color: #555; margin-bottom: 1.5rem; line-height: 1.5; }
+    .btn-row { display: flex; justify-content: center; align-items: center; gap: 1rem; margin-top: 0.5rem; }
+    .popup button { background: var(--mv-blue); color: #fff; border: none; padding: 0.7rem 1.8rem; font-size: 1rem; border-radius: 6px; cursor: pointer; transition: background 0.2s; display: inline-flex; align-items: center; gap: 0.4rem; }
+    .popup button:hover { background: var(--mv-blue-dark); }
+    .popup label { display: flex; align-items: center; justify-content: center; gap: 0.4rem; margin-top: 1.2rem; font-size: 0.8rem; color: #777; cursor: pointer; user-select: none; }
+    .popup label input { cursor: pointer; }
+  </style>
+</head>
+<body>
+  <!-- Welcome pop-up (massmarshviewer.com's Demo video, Join Listserv and Update Log are MassMarsh-only and are not carried over) -->
+  <div id="overlay">
+    <div class="popup">
+      <h2><span class="brand">MarshViewer:</span> <span class="subtitle">Remote Sensing Portal</span></h2>
+      <p>Welcome to MarshViewer, an interactive remote sensing portal observing salt marshes in the northeastern United States, brought to you by the Northeast Climate Adaptation Science Center. Click "Continue" to proceed to the viewer.</p>
+      <div class="btn-row">
+        <button id="continueBtn">Continue</button>
+      </div>
+      <label>
+        <input type="checkbox" id="dismissCheck" />
+        Do not show again for 7 days
+      </label>
+    </div>
+  </div>
+  <header class="site-header mm-header" id="site-header">
+    <div class="mm-header-inner">
+      <a href="./" rel="home" class="mm-banner" title="MarshViewer Remote Sensing Portal home"><img src="assets/necasc-logo.svg" alt="" width="50" height="50"><span class="mm-banner-text"><span class="mm-banner-name">NE CASC</span><span class="mm-banner-sub">Northeast Climate Adaptation Science Center</span></span></a>
+      <form class="mm-search" role="search" onsubmit="return false"><svg class="mm-search-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" fill="currentColor"/></svg><input id="mm-search-input" class="mm-search-input" type="search" placeholder="Search places" aria-label="Search places" autocomplete="off"></form>
+      <div class="mm-header-right"></div>
+    </div>
+  </header>
+  <div class="pv-layout" id="layout">
+    <aside id="pv-side" class="pv-side"></aside>
+    <div id="map" class="pv-map"></div>
+    <div id="compare" class="hi-compare">
+      <div id="map2"></div>
+      <div class="hi-panel left">
+        <div class="t">MarshViewer: <span style="font-weight:normal;font-style:italic;color:#000">Historical Imagery</span></div>
+        <select id="sel-left"></select>
+        <div class="n" id="avail"></div>
+        <button id="back">&#8592; Back</button>
+      </div>
+      <div class="hi-panel right"><select id="sel-right"></select></div>
+      <div class="hi-cap left" id="cap-left"></div>
+      <div class="hi-cap right" id="cap-right"></div>
+      <div class="hi-divider" id="divider"></div>
+    </div>
+  </div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8/hammer.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/proj4@2.11.0/dist/proj4.js"></script>
+  <script src="https://unpkg.com/georaster@1.6.0/dist/georaster.browser.bundle.min.js"></script>
+  <script src="https://unpkg.com/georaster-layer-for-leaflet@3.10.0/dist/georaster-layer-for-leaflet.min.js"></script>
+  <script src="https://unpkg.com/pmtiles@3.2.1/dist/pmtiles.js"></script>
+  <script>window.MM_DATA_BASE = 'data/';</script>
+  <script src="massmarsh/core.js?v=20261208a"></script>
+  <!-- tool modules: the three landing entries are placeholders until the tools are ported (massmarsh/tool-*.js are the MassMarsh originals, not loaded yet) -->
+  <script src="massmarsh/tools-pending.js?v=20261208a"></script>
+  <script>MM.boot();</script>
+  <script>
+    (function () {
+      var STORAGE_KEY = 'marshviewer_overlay_dismissed';
+      var SEVEN_DAYS  = 7 * 24 * 60 * 60 * 1000;
+      var overlay     = document.getElementById('overlay');
+      var continueBtn = document.getElementById('continueBtn');
+      var checkbox    = document.getElementById('dismissCheck');
+
+      // Check if previously dismissed within the last 7 days
+      try {
+        var dismissed = localStorage.getItem(STORAGE_KEY);
+        if (dismissed && (Date.now() - Number(dismissed)) < SEVEN_DAYS) overlay.classList.add('hidden');
+      } catch (e) {}
+
+      continueBtn.addEventListener('click', function () {
+        if (checkbox.checked) { try { localStorage.setItem(STORAGE_KEY, Date.now()); } catch (e) {} }
+        overlay.classList.add('hidden');
+      });
+    })();
+  </script>
+</body>
+</html>

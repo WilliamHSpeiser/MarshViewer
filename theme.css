@@ -1,0 +1,11 @@
+/* MarshViewer theme: blue, green and white. The four colours are the fills of the Northeast Climate Adaptation Science Center
+   logo (assets/necasc-logo.svg, downloaded 2026-12-08 from https://necasc.umass.edu/themes/custom/shs_necasc/imgs/necasc-logo-01.svg):
+   .st1 #1270A6 blue, .st0 #1B4963 dark blue, .st2 #187747 green, .st3 #135241 darker green.
+   Roles: blue = the "MarshViewer" brand text, buttons and accents; dark blue = hover / pressed; darker green = the horizontal
+   lines of the panel UI and the badges; green = reserved for secondary accents. */
+:root {
+  --mv-blue: #1270A6;
+  --mv-blue-dark: #1B4963;
+  --mv-green: #187747;
+  --mv-green-dark: #135241;
+}
