@@ -172,3 +172,34 @@ html, body { height: 100%; margin: 0; }
 .pv-tool-info { margin: 0 0 8px 0; padding: 6px 10px 8px 10px; border-left: 3px solid var(--mv-green-dark); background: #f7f9f8; }
 .pv-tool-desc { font-size: 12px; color: #333; }
 .pv-tool-pending { font-size: 12px; font-style: italic; font-weight: bold; color: var(--mv-green-dark); margin-top: 6px; }
+
+/* MarshViewer Hydrology Viewer: drop-down sections (grey triangle, cyan on hover, turned down when open), size-subset row, Priority List */
+.hv-disc { border-top: 1px solid #ddd; }
+.hv-disc:last-of-type { border-bottom: 1px solid #ddd; }
+.hv-disc-head { display: flex; align-items: center; gap: 10px; padding: 9px 2px; cursor: pointer; user-select: none; font-size: 14px; font-weight: bold; color: #222; outline-offset: 2px; }
+.hv-tri { flex: 0 0 auto; width: 0; height: 0; border-style: solid; border-width: 6px 0 6px 10px; border-color: transparent transparent transparent #999; transition: transform 0.15s, border-color 0.15s; }
+.hv-disc-head:hover .hv-tri, .hv-disc-head:focus-visible .hv-tri { border-left-color: #00e5ff; }
+.hv-disc.open > .hv-disc-head .hv-tri { transform: rotate(90deg); }
+.hv-disc-body { padding: 0 0 10px 20px; }
+.hv-disc-body .hv-disc { margin-top: 8px; }
+.hv-disc-body .hv-disc-head { font-size: 13px; }
+.hv-row { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; margin: 8px 0 4px 0; }
+.hv-lab { font-size: 12px; color: #222; white-space: nowrap; }
+.pv-side input.hv-num { width: 70px; min-width: 0; flex: 0 1 70px; font: 13px Roboto, Arial, sans-serif; padding: 4px 6px; border: 1px solid #ccc; border-radius: 3px; box-sizing: border-box; }
+.pv-side .hv-row button.small { margin: 0; }
+.hv-list { margin: 6px 0; border: 1px solid #ddd; border-radius: 3px; }
+.hv-item { display: grid; grid-template-columns: 26px 1fr 1.25fr 1fr 24px; align-items: center; gap: 4px; padding: 4px 6px; font-size: 12px; cursor: pointer; border-top: 1px solid #eee; }
+.hv-item:first-child { border-top: 0; }
+.hv-item:hover { background: #f3f7fa; }
+.hv-item.selected { background: #e0fbff; box-shadow: inset 3px 0 0 #00e5ff; }
+.hv-item-head { cursor: default; font-size: 10px; color: #666; background: #fafafa; }
+.hv-item-head:hover { background: #fafafa; }
+.hv-rank { color: #888; }
+.hv-id { font-weight: bold; }
+.hv-gr, .hv-size { font-variant-numeric: tabular-nums; }
+.pv-side .hv-item button.x { font-size: 13px; line-height: 1; padding: 1px 5px; margin: 0; color: #666; }
+.pv-side .hv-item button.x:hover { color: #c00; border-color: #c00; }
+.hv-pool-label span { position: absolute; transform: translate(-50%, -100%); white-space: nowrap; font: bold 11px Roboto, Arial, sans-serif; color: #fff; background: rgba(0, 0, 0, 0.72); border: 1px solid #00e5ff; border-radius: 3px; padding: 0 4px; margin-top: -3px; cursor: pointer; }
+.hv-pop { font: 12px Roboto, Arial, sans-serif; color: #222; line-height: 1.45; }
+.hv-pop-h { font-weight: bold; color: var(--mv-blue); margin-bottom: 2px; }
+

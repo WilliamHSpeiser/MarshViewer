@@ -1,0 +1,48 @@
+{
+ "generated": "2026-12-08 15:35 UTC",
+ "pool_id": "pid = pool_idx (flagship inventory row id)",
+ "simplify_m": 1,
+ "coordinate_decimals": 6,
+ "states": {
+  "ME": {
+   "file": "ME.geojson",
+   "n": 5550,
+   "bbox": [
+    -70.8215,
+    43.07662,
+    -66.98535,
+    44.94785
+   ]
+  },
+  "NH": {
+   "file": "NH.geojson",
+   "n": 2774,
+   "bbox": [
+    -70.93554,
+    42.86447,
+    -70.71833,
+    43.18029
+   ]
+  },
+  "MA": {
+   "file": "MA.geojson",
+   "n": 18256,
+   "bbox": [
+    -71.31979,
+    41.27449,
+    -69.93084,
+    42.87127
+   ]
+  },
+  "CT": {
+   "file": "CT.geojson",
+   "n": 1543,
+   "bbox": [
+    -73.47438,
+    41.05122,
+    -71.84539,
+    41.36475
+   ]
+  }
+ }
+}

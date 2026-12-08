@@ -1,0 +1,64 @@
+{
+ "generated": "2026-12-08 15:35 UTC",
+ "source": "all_marsh_units.gpkg",
+ "simplify_m": 5,
+ "min_hole_m2": 500,
+ "min_part_m2": 250,
+ "coordinate_decimals": 5,
+ "skipped": {
+  "RI": "no conceptual marsh units available",
+  "VT": "no salt marsh"
+ },
+ "citations": {
+  "ME": "Ackerman, K.V., Defne, Z., and Ganju, N.K. (2024). Geospatial characterization of salt marshes in Maine (Conceptual marsh units of Maine salt marshes). U.S. Geological Survey data release, https://doi.org/10.5066/P9FRGLB0",
+  "NH": "Ackerman, K.V., Defne, Z., and Ganju, N.K. (2026). Geospatial characterization of New Hampshire salt marshes (Conceptual marsh units of New Hampshire salt marshes). U.S. Geological Survey data release, https://doi.org/10.5066/P1ZPM9EQ",
+  "MA": "Ackerman, K.V., Defne, Z., and Ganju, N.K. (2021). Geospatial Characterization of Salt Marshes for Massachusetts (Conceptual marsh units of Massachusetts salt marshes). U.S. Geological Survey data release, https://doi.org/10.5066/P97E086F",
+  "CT": "Ackerman, K.V., Defne, Z., and Ganju, N.K. (2023). Geospatial characterization of salt marshes in Connecticut (Conceptual marsh units of Connecticut salt marshes). U.S. Geological Survey data release, https://doi.org/10.5066/P96QND48"
+ },
+ "states": {
+  "ME": {
+   "file": "ME.geojson",
+   "n": 8955,
+   "not_drawn": 4,
+   "bbox": [
+    -70.82858,
+    43.06919,
+    -66.98482,
+    45.09605
+   ]
+  },
+  "NH": {
+   "file": "NH.geojson",
+   "n": 2711,
+   "not_drawn": 19,
+   "bbox": [
+    -70.95109,
+    42.86284,
+    -70.71214,
+    43.2087
+   ]
+  },
+  "MA": {
+   "file": "MA.geojson",
+   "n": 6580,
+   "not_drawn": 0,
+   "bbox": [
+    -71.22646,
+    41.24227,
+    -69.92988,
+    42.87192
+   ]
+  },
+  "CT": {
+   "file": "CT.geojson",
+   "n": 4872,
+   "not_drawn": 6,
+   "bbox": [
+    -73.65848,
+    40.98388,
+    -71.83192,
+    41.53219
+   ]
+  }
+ }
+}

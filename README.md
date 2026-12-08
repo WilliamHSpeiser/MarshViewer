@@ -6,17 +6,33 @@ northeastern United States, funded by the Northeast Climate Adaptation Science C
 The code was copied on 2026-12-08 from the MassMarsh Remote Sensing Portal (massmarshviewer.com, repo MassMarsh-Portal-Test, commit
 d3f5c56) and stripped down. The two sites are separate repos; changes are not shared automatically.
 
-## State (2026-12-08): landing page and map only
+## State (2026-12-08): landing page, map and the Hydrology Viewer (pools)
 
 - index.html: header (NECASC logo, place search), welcome pop-up, side panel, Leaflet map centred over New England.
 - theme.css: the theme colours, sampled from the NECASC logo. Every themed rule in index.html, pool-viewer.css and
   massmarsh/portal.css reads these variables; change the colours here only.
 - massmarsh/core.js: the shared core of the MassMarsh portal (map, panel UI helpers, selection step, charts, uploads). MarshViewer
-  changes are listed in its header comment. No data server is configured (HOSTS is empty), so the page requests no data.
-- massmarsh/tools-pending.js: the three landing entries (Hydrology Viewer, Raster Viewer, UVVR Viewer). Selecting one shows its
+  changes are listed in its header comment. No data server is configured (HOSTS is empty); marsh units and pools are read from
+  data/ in this repo.
+- massmarsh/tool-hydrology.js: the Hydrology Viewer. Step 1 is the core's assessment-area selection (marsh units of ME, NH, MA
+  and CT, or a drawn shape). Step 2 has three drop-downs: Pools (built), Channels and Ditches (placeholders). Pools draws the
+  pools of the area coloured by their Landsat MNDWI slope, a cumulative distribution of pool sizes and a histogram of growth
+  rates, a Min Pool / Max Pool size subset that drives the plots, the map, the downloads (CSV, GeoJSON, KML, shapefile) and the
+  Priority List (the n largest, or the n fastest-growing pools over 900 m2, labelled on the map).
+- massmarsh/tools-pending.js: the landing entries not built yet (Raster Viewer, UVVR Viewer). Selecting one shows its
   description and an under-construction note. When a tool is built, load its module from index.html and delete its entry here.
-- massmarsh/tool-*.js: the MassMarsh tool modules, unchanged and not loaded, kept as the starting point for the port. They expect
-  Massachusetts data on the MassMarsh servers.
+- massmarsh/tool-*.js (other than tool-hydrology.js): the MassMarsh tool modules, unchanged and not loaded, kept as the starting
+  point for the port. They expect Massachusetts data on the MassMarsh servers.
+
+## Data (data/, built by scripts/build_hydrology_data.py, env Chapter3)
+
+- data/units/<ST>.geojson + index.json: USGS conceptual marsh units of ME, NH, MA and CT (from the pool analysis file
+  all_marsh_units.gpkg), simplified for display. Rhode Island has no units yet and is left out.
+- data/pools/<ST>.geojson + index.json: the pools of those states from ne_flagship_2of3_8state_bldgfiltered.gpkg with the
+  MassMarsh Pool Viewer's stored Landsat slopes and, per pool, the ids of the marsh units it touches (computed on the
+  full-resolution shapes).
+- data/meta.json: sources and counts. The script header documents every field.
+- After rebuilding the data, bump DATA_VERSION in massmarsh/core.js so browsers fetch the new files.
 
 Not carried over from MassMarsh: Google Analytics, the listserv sign-up, the demo video and update log, the MassMarsh project
 links, beta/, legacy/, experimental/, data/, pool-viewer.html and the report tools.

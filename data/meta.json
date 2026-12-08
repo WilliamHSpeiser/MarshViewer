@@ -1,0 +1,45 @@
+{
+ "generated": "2026-12-08 15:35 UTC",
+ "states": [
+  "ME",
+  "NH",
+  "MA",
+  "CT"
+ ],
+ "skipped": {
+  "RI": "no conceptual marsh units available",
+  "VT": "no salt marsh"
+ },
+ "counts": {
+  "ME": {
+   "pools": 5550,
+   "pools_with_slope": 5500,
+   "pools_in_a_unit": 5550,
+   "units": 8955
+  },
+  "NH": {
+   "pools": 2774,
+   "pools_with_slope": 2774,
+   "pools_in_a_unit": 2774,
+   "units": 2711
+  },
+  "MA": {
+   "pools": 18256,
+   "pools_with_slope": 18256,
+   "pools_in_a_unit": 18213,
+   "units": 6580
+  },
+  "CT": {
+   "pools": 1543,
+   "pools_with_slope": 1539,
+   "pools_in_a_unit": 1543,
+   "units": 4872
+  }
+ },
+ "pools_only_in_undrawn_units": 0,
+ "units_source": "all_marsh_units.gpkg",
+ "pools_source": "ne_flagship_2of3_8state_bldgfiltered.gpkg",
+ "pool_id_source": "pool_state_geo_2026-10-20.csv",
+ "slopes_source": "MassMarsh Pool Viewer per-state pool files (build_pool_viewer_data.py), property sl: least-squares slope of pool-mean Landsat MNDWI on June-August scenes, 1985-2026 (at least 14 scenes), MNDWI per year",
+ "pool_unit_link": "u = ids of the marsh units a pool polygon intersects (full-resolution shapes, EPSG:5070)"
+}

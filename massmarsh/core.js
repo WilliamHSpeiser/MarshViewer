@@ -1,6 +1,7 @@
 /* MarshViewer (marshviewer.com) -- shared core, copied on 2026-12-08 from the MassMarsh Remote Sensing Portal core
  * (massmarshviewer.com, MassMarsh-Portal-Test repo, commit d3f5c56). MarshViewer changes so far: brand and landing page,
- * New England start view, no data server until northeast-wide data is published (HOSTS), listserv removed. The notes
+ * New England start view, no data server until northeast-wide data is published (HOSTS), listserv removed, marsh units
+ * and pools read from this repo's data/ folder for the New England states (load('units'), load('pools')). The notes
  * below describe the MassMarsh data layout the tool modules were written for and are kept for the port of the tools.
  *
  * MassMarsh Remote Sensing Portal -- shared core for the server-native re-implementation of the Earth Engine app.
@@ -43,7 +44,7 @@ window.MM = (function () {
   var SITE_COLORS = ['#FF0000', '#00FF00', '#0000FF', '#FF00FF', '#00FFFF', '#FFA500', '#800080', '#008000', '#000080', '#FF4500', '#2E8B57', '#DC143C', '#4B0082', '#FF1493', '#00CED1', '#FFD700', '#8B4513', '#20B2AA', '#FF6347', '#7B68EE', '#3CB371', '#B22222', '#9932CC', '#FF8C00', '#6B8E23'];   // one colour per site / uploaded feature (restoration report, Data Viewer)
   var SEASONS = { all: { key: 'all', label: 'Entire year', word: '' }, summer: { key: 'summer', label: 'Summer (Jun-Aug)', word: ', Jun-Aug' }, winter: { key: 'winter', label: 'Winter (Dec-Feb)', word: ', Dec-Feb' } };
   var CITATIONS = {
-    units: 'Marsh unit data: Ackerman, K.V., Defne, Z., and Ganju, N.K. (2021). Geospatial Characterization of Salt Marshes for Massachusetts (Conceptual marsh units of Massachusetts salt marshes). U.S. Geological Survey data release, https://doi.org/10.5066/P97E086F',
+    units: 'Marsh unit data: Ackerman, K.V., Defne, Z., and Ganju, N.K. Conceptual marsh units of salt marshes, U.S. Geological Survey data releases: Maine (2024), https://doi.org/10.5066/P9FRGLB0; New Hampshire (2026), https://doi.org/10.5066/P1ZPM9EQ; Massachusetts (2021), https://doi.org/10.5066/P97E086F; Connecticut (2023), https://doi.org/10.5066/P96QND48',
     ditches: 'Ditch data citation: Peck, E. K., Walker, J. E., Ackerman, K. V., Carr, J., Correll, M. D., Defne, Z., ... & Yellen, B. (2025). Distribution and disturbances of ditches across salt marshes of the Northeast US with implications for management and restoration. Journal of Environmental Management, 376, 124444.',
     uvvr: 'Vegetated fraction / UVVR: Ganju, N.K., Couvillion, B.R., Defne, Z., and Ackerman, K.V. (2022). Development and application of Landsat-based wetland vegetation cover and unvegetated-vegetated marsh ratio (UVVR) for the conterminous United States. Estuaries and Coasts, 45, 1861-1878.'
   };
@@ -96,12 +97,12 @@ window.MM = (function () {
   // touches the current selection (plus a margin), so Massachusetts work loads MA and its neighbours only.
   var poolFiles = {}, poolIndex = null;
   function dataV() { return S.dataStamp || DATA_VERSION; }   // server-side data stamp (marsh01 version.json, written by the satellite update) or the code version
-  function poolsUrl(name) { return LOCAL ? DATA.pool + 'pools/' + name : serverUrl('pools/' + name + '?v=' + dataV()); }
+  function poolsUrl(name) { return DATA.base + 'pools/' + name; }   // MarshViewer: per-state pool files in the repo (scripts/build_hydrology_data.py); MassMarsh read them from its servers
   function loadPoolsFor(bbox) {
     if (!poolIndex) poolIndex = getJSON(poolsUrl('index.json')).catch(function (e) { poolIndex = null; throw e; });
     return poolIndex.then(function (idx) {
       var pad = 0.05; var b = [bbox[0] - pad, bbox[1] - pad, bbox[2] + pad, bbox[3] + pad];
-      var states = Object.keys(idx.states).filter(function (st) { return st === 'MA' && bboxIntersects(idx.states[st].bbox, b); });   // the public viewer shows Massachusetts only
+      var states = Object.keys(idx.states).filter(function (st) { return bboxIntersects(idx.states[st].bbox, b); });   // every state the selection touches (MassMarsh: Massachusetts only)
       return Promise.all(states.map(function (st) {
         if (!poolFiles[st]) poolFiles[st] = getJSON(poolsUrl(idx.states[st].file)).catch(function (e) { delete poolFiles[st]; throw e; });
         return poolFiles[st];
@@ -112,7 +113,7 @@ window.MM = (function () {
       });
     });
   }
-  var DATA_VERSION = '20261020i';          // bumped when the repo data files change (server-side files are not versioned)
+  var DATA_VERSION = '20261208a';          // bumped when the repo data files change (server-side files are not versioned)
   function getJSON(url) {
     var u = url.indexOf(DATA_BASE) === 0 ? url + '?v=' + DATA_VERSION : url;
     return fetch(u).then(function (r) { if (!r.ok) throw new Error(r.status + ' ' + url); return r.json(); }).catch(function (e) {
@@ -135,9 +136,22 @@ window.MM = (function () {
     })(0).then(function (base) { switching = null; return base; }, function () { switching = null; return null; });
     return switching;
   }
+  // Marsh units of MarshViewer: USGS conceptual marsh units per state (data/units/<ST>.geojson + index.json, built by
+  // scripts/build_hydrology_data.py), merged into one collection; uid is unique across the states.
+  function loadUnits() {
+    return getJSON(DATA.base + 'units/index.json').then(function (idx) {
+      var sts = Object.keys(idx.states);
+      return Promise.all(sts.map(function (st) { return getJSON(DATA.base + 'units/' + idx.states[st].file); })).then(function (fcs) {
+        var d = { type: 'FeatureCollection', features: [], byId: {}, states: sts, index: idx };
+        fcs.forEach(function (fc) { fc.features.forEach(function (f) { d.features.push(f); d.byId[f.properties.uid] = f; }); });
+        return d;
+      });
+    });
+  }
   function load(name) {
-    if (name === 'pools') return loadPoolsFor(S.selection ? S.selection.bbox : [-71.3, 41.2, -69.9, 42.9]);
+    if (name === 'pools') return loadPoolsFor(S.selection ? S.selection.bbox : [-73.8, 40.9, -66.9, 45.1]);
     if (cache[name]) return cache[name];
+    if (name === 'units') { cache.units = loadUnits().catch(function (e) { delete cache.units; throw e; }); return cache.units; }
     var urls = {
       complexes: DATA.pool + 'ma_complexes.geojson', cpools: DATA.pool + 'ma_complex_pools.json', cscenes: DATA.pool + 'ma_complex_scenes.json',
       ditches: (LOCAL ? DATA.ditch + 'ma_ditches.geojson' : serverUrl('ditches/ma_ditches.geojson?v=' + dataV())), cditches: DATA.ditch + 'ma_complex_ditches.json',
@@ -578,8 +592,8 @@ window.MM = (function () {
       removeLayer('drawn'); layers.drawn = L.geoJSON(polysToGeoJSON(clip), { renderer: canvas, interactive: false, style: { color: 'yellow', weight: 3, fill: false } }).addTo(map);
       load('units').then(function (u) {
         var hit = u.features.filter(function (f) { return featureTouchesPolys(f, clip, cb); });
-        if (!hit.length) {                                 // no Massachusetts marsh units: keep the drawn shape itself (pools of any state inside it are still selectable)
-          setStatus(status, 'No Massachusetts marsh units in the drawn area: using the drawn shape itself.', '#b45f06');
+        if (!hit.length) {                                 // no marsh units: keep the drawn shape itself (pools of any state inside it are still selectable)
+          setStatus(status, 'No marsh units in the drawn area: using the drawn shape itself.', '#b45f06');
           finish({ method: 'Draw', polys: clip, clip: clip, bbox: cb, unitIds: [], complexIds: [], label: 'Drawn area' }, null, 'Selected Area', true); return;
         }
         setStatus(status, 'Found ' + hit.length + ' marsh unit' + (hit.length > 1 ? 's' : '') + ', clipping to drawn area...', '#DAA520', true);

@@ -4,7 +4,6 @@
 (function () {
   'use strict';
   [
-    { id: 'hydrology_viewer', label: 'Hydrology Viewer', description: 'Baseline statistics on the marsh hydrology features mapped across the northeastern United States: pools, ditches and tidal channels.' },
     { id: 'raster_viewer', label: 'Raster Viewer', description: 'Examine rasters and analyze time series trends for individual pixels and groups of pixels.' },
     { id: 'uvvr_viewer', label: 'UVVR Viewer', description: 'Vegetated fraction and the unvegetated-vegetated marsh ratio (UVVR) of the marsh surface, from Ganju et al., 2022.' }
   ].forEach(function (t) { t.group = 'analysis'; t.pending = true; MM.registerTool(t); });
