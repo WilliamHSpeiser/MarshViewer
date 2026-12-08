@@ -6,7 +6,7 @@ northeastern United States, funded by the Northeast Climate Adaptation Science C
 The code was copied on 2026-12-08 from the MassMarsh Remote Sensing Portal (massmarshviewer.com, repo MassMarsh-Portal-Test, commit
 d3f5c56) and stripped down. The two sites are separate repos; changes are not shared automatically.
 
-## State (2026-12-08): landing page, map and the Hydrology Viewer (pools)
+## State (2026-12-08): landing page, map, the Hydrology Viewer (pools) and the UVVR Viewer
 
 - index.html: header (banner assets/MarshViewerBanner.png with the UMass Amherst, Massachusetts Geological Survey, MassMarsh
   and NE CASC logos; place search), welcome pop-up, side panel, Leaflet map centred over New England.
@@ -28,9 +28,15 @@ d3f5c56) and stripped down. The two sites are separate repos; changes are not sh
   List always show every pool of the area. A check box beside each layer name shows or hides the layer on the map without
   opening its statistics. While the pools are on the map, a Layer Transparency slider sits at the bottom of the map, as in
   the MassMarsh Pool Viewer.
-- massmarsh/tools-pending.js: the landing entry not built yet (UVVR Viewer; the Raster Viewer entry was removed). Selecting one shows its
+- massmarsh/tool-uvvr.js: the UVVR / Vegetated Fraction Viewer, the massmarshviewer.com module with a regional selection (marsh
+  units or a drawn shape). Inspect shows yearly layers, Analyze a statistic over a year range with pixel, drawn-area and
+  marsh-unit time series. The yearly rasters (Virginia to Maine, 1985-2022) are read from the MassMarsh web share,
+  massmarsh_rs/vegfrac_coast/ on marsh01 (marsh02 as failover); the per-unit yearly means are in data/vegfrac_units/.
+  Local testing against staged rasters: set window.MM_UVVR_BASE = 'http://127.0.0.1:8798/' in the console before opening
+  the tool (launch entry "marshviewer-uvvr-local").
+- massmarsh/tools-pending.js: landing entries that are not built yet (none now; the Raster Viewer entry was removed). Selecting one shows its
   description and an under-construction note. When a tool is built, load its module from index.html and delete its entry here.
-- massmarsh/tool-*.js (other than tool-hydrology.js): the MassMarsh tool modules, unchanged and not loaded, kept as the starting
+- massmarsh/tool-*.js (other than tool-hydrology.js and tool-uvvr.js): the MassMarsh tool modules, unchanged and not loaded, kept as the starting
   point for the port. They expect Massachusetts data on the MassMarsh servers.
 
 ## Data (data/, built by scripts/build_hydrology_data.py, env Chapter3)
@@ -42,6 +48,11 @@ d3f5c56) and stripped down. The two sites are separate repos; changes are not sh
   MassMarsh Pool Viewer's stored Landsat slopes and, per pool, the ids of the marsh units it touches (computed on the
   full-resolution shapes).
 - data/meta.json: sources and counts. The script header documents every field.
+- data/vegfrac_units/<ST>.json + index.json: yearly mean vegetated fraction per marsh unit, built by
+  scripts/build_uvvr_unit_means.py from the exported rasters (run it after build_hydrology_data.py: the unit ids must match).
+- UVVR rasters (not in the repo, 1.6 GB): scripts/export_uvvr_rasters.py exports one 8-bit COG per year from the Earth Engine
+  assets projects/massmarsh/assets/LS_<year>_VegetatedFraction; they are copied to massmarsh_rs/vegfrac_coast/ on the
+  MassMarsh share (value / 250 = vegetated fraction, 255 = no data; see the readme.txt in that folder).
 - After rebuilding the data, bump DATA_VERSION in massmarsh/core.js so browsers fetch the new files.
 
 Not carried over from MassMarsh: Google Analytics, the listserv sign-up, the demo video and update log, the MassMarsh project

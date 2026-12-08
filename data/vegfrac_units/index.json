@@ -1,0 +1,68 @@
+{
+ "generated": "2026-12-08 17:36 UTC",
+ "years": [
+  1985,
+  1986,
+  1987,
+  1988,
+  1989,
+  1990,
+  1991,
+  1992,
+  1993,
+  1994,
+  1995,
+  1996,
+  1997,
+  1998,
+  1999,
+  2000,
+  2001,
+  2002,
+  2003,
+  2004,
+  2005,
+  2006,
+  2007,
+  2008,
+  2009,
+  2010,
+  2011,
+  2012,
+  2013,
+  2014,
+  2015,
+  2016,
+  2017,
+  2018,
+  2019,
+  2020,
+  2021,
+  2022
+ ],
+ "scale": 10000,
+ "value": "[pixels, round(mean vegetated fraction * 10000) per year in the order of years, null where no valid pixel]",
+ "source": "mean of the exported coast rasters (VegetatedFraction_<year>.tif, value / 250) over the 30 m pixels whose centre lies inside the full-resolution merged marsh unit",
+ "states": {
+  "ME": {
+   "file": "ME.json",
+   "units": 4627,
+   "units_with_values": 4520
+  },
+  "NH": {
+   "file": "NH.json",
+   "units": 1404,
+   "units_with_values": 1119
+  },
+  "MA": {
+   "file": "MA.json",
+   "units": 6580,
+   "units_with_values": 6439
+  },
+  "CT": {
+   "file": "CT.json",
+   "units": 2499,
+   "units_with_values": 2370
+  }
+ }
+}

@@ -1,8 +1,17 @@
-/* UVVR Viewer / Vegetated Fraction Viewer (portal): yearly USGS Landsat vegetated-fraction rasters (Ganju et al. 2022,
- * 1985-2022) served as tiled GeoTIFFs from the MassMarsh web servers (vegfrac/), plus per-marsh-unit yearly means.
+/* UVVR Viewer / Vegetated Fraction Viewer (MarshViewer): the MassMarsh viewer (massmarsh/tool-uvvr.js of massmarshviewer.com) with a
+ * regional selection. Yearly USGS Landsat vegetated-fraction rasters (Ganju et al. 2022, 1985-2022), plus per-marsh-unit yearly means.
  * Inspect = per-year layers (pixel-wise or marsh-unit means); Analyze = statistic raster / unit statistic over a year
  * range with pixel, drawn-area and marsh-unit time series. Panels and labels follow modules/uvvrViewer of the GEE app.
- * All 38 years are offered (2004 and 2007 exist although the GEE app skipped them).
+ *
+ * What differs from the MassMarsh module:
+ *  - rasters: one 8-bit COG per year covering Virginia to Maine on the MassMarsh web share (massmarsh_rs/vegfrac_coast/
+ *    VegetatedFraction_<year>.tif, scripts/export_uvvr_rasters.py): value / 250 = vegetated fraction, 255 = no data. They are
+ *    not clipped to marsh units; the selection crops them here.
+ *  - selection: the marsh units of this site's states or a drawn shape (as the Hydrology Viewer), not Massachusetts complexes.
+ *  - unit means: data/vegfrac_units/<ST>.json (scripts/build_uvvr_unit_means.py), loaded for the states of the selected units.
+ *  - the pixel stack of Analyze is kept as bytes and limited to MAX_STACK_PX pixels, and the selection mask of the stack is
+ *    drawn on a canvas, because a regional selection can be far larger than a Massachusetts complex.
+ *  - no tool switcher (this site has no Pool / Ditch / LiDAR viewers to switch to).
  */
 (function (MM) {
   'use strict';
@@ -12,10 +21,38 @@
   var STATS = [['Time Series Slope', 'slope'], ['Standard Deviation', 'stdDev'], ['Mean', 'mean'], ['Median', 'median']];
   var STAT_LABEL = { slope: 'Slope', stdDev: 'Std Dev', mean: 'Mean', median: 'Median' };
   var REF = 'Reference: Ganju, N. K., Couvillion, B. R., Defne, Z., & Ackerman, K. V. (2022). Development and application of landsat-based wetland vegetation cover and unvegetated-vegetated marsh ratio (UVVR) for the conterminous United States. Estuaries and Coasts, 45(7), 1861-1878.';
+  var BASES = ['https://marsh01.ecs.umass.edu/share/massmarsh_rs/', 'https://marsh02.ecs.umass.edu:8443/share/massmarsh_rs/'];   // marsh02 mirrors marsh01 every night
+  var DIR = 'vegfrac_coast/', VSCALE = 250, VNODATA = 255;   // raster value / 250 = vegetated fraction; 255 = no data
+  var MAX_STACK_PX = 4e6;                                    // pixels of the selection's bounding box that Analyze (pixel-wise) reads per year: 4 million px x 38 years = 152 MB
   var U = { mode: 'pixel', start: 1985, end: 2022, stat: 'slope', rasters: {}, layers: {}, opacity: {}, stack: null, analysis: null, interaction: null, loading: false, reqId: 0 };
   var ui = {};
-  function rasterUrl(y) { return MM.serverUrl('vegfrac/LS_' + y + '_VegetatedFraction.tif'); }
-  function openRaster(y) { if (U.rasters[y]) return U.rasters[y]; var p = MM.openCog(rasterUrl(y)).catch(function (e) { delete U.rasters[y]; throw e; }); U.rasters[y] = p; return p; }
+  var basePromise = null;
+  function serverBase() {                                    // the first MassMarsh server that answers for the coast rasters
+    var bases = window.MM_UVVR_BASE ? [window.MM_UVVR_BASE] : BASES;   // local testing: window.MM_UVVR_BASE = 'http://127.0.0.1:8798/' (a server holding vegfrac_coast/) before opening the tool
+    if (!basePromise) basePromise = (function tryBase(i) {
+      if (i >= bases.length) return Promise.reject(new Error('the vegetated-fraction rasters are not reachable'));
+      return fetch(bases[i] + DIR + 'index.json', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function () { return bases[i]; }).catch(function () { return tryBase(i + 1); });
+    })(0).catch(function (e) { basePromise = null; throw e; });
+    return basePromise;
+  }
+  function openRaster(y) { if (U.rasters[y]) return U.rasters[y]; var p = serverBase().then(function (b) { return MM.openCog(b + DIR + 'VegetatedFraction_' + y + '.tif'); }).catch(function (e) { delete U.rasters[y]; throw e; }); U.rasters[y] = p; return p; }
+  // per-unit yearly means: {units: {uid: [pixels, mean * scale per year]}} per state, loaded for the states of the given units
+  var meansIndex = null, meansState = {};
+  function loadMeans(feats) {
+    if (!meansIndex) meansIndex = MM.getJSON(MM.DATA.base + 'vegfrac_units/index.json').catch(function (e) { meansIndex = null; throw e; });
+    return meansIndex.then(function (idx) {
+      var sts = {}; feats.forEach(function (f) { sts[f.properties.st] = true; });
+      return Promise.all(Object.keys(sts).filter(function (st) { return idx.states[st]; }).map(function (st) {
+        if (!meansState[st]) meansState[st] = MM.getJSON(MM.DATA.base + 'vegfrac_units/' + idx.states[st].file).catch(function (e) { delete meansState[st]; throw e; });
+        return meansState[st];
+      })).then(function (parts) {
+        var units = {}; parts.forEach(function (p) { Object.keys(p.units).forEach(function (k) { units[k] = p.units[k]; }); });
+        var yi = {}; idx.years.forEach(function (yy, i) { yi[yy] = i + 1; });
+        return { units: units, yi: yi, scale: idx.scale };
+      });
+    });
+  }
+  function unitMean(M, uid, yy) { var a = M.units[uid], i = M.yi[yy]; if (!a || !i) return null; var v = a[i]; return (v === null || v === undefined) ? null : v / M.scale; }
   function clearInspect() { Object.keys(U.layers).forEach(function (y) { MM.removeToolLayer('vf:' + y); }); U.layers = {}; }
   function clearAnalysis() { ['analysis', 'drawn', 'marker'].forEach(MM.removeToolLayer); U.analysis = null; MM.stopDraw(); U.interaction = null; }
   function clearTool() { clearInspect(); clearAnalysis(); MM.clearToolLayers(); MM.setClickHandler(null); U.reqId++; U.loading = false; }
@@ -25,7 +62,7 @@
 
   // ---------- mode selection ----------
   function showModeSelection() {
-    clearTool(); MM.clearSide(); MM.titlePanel('Vegetated Fraction Viewer'); MM.addSwitcher('uvvr_viewer'); S.activeTool = 'uvvr_viewer';
+    clearTool(); MM.clearSide(); MM.titlePanel('Vegetated Fraction Viewer'); S.activeTool = 'uvvr_viewer';
     add(el('div', 'pv-h lg', 'Select Mode:'));
     add(el('div', 'pv-small', 'Vegetated Fraction (%) measures the percentage of vegetated marsh surface. Derived from Landsat imagery using methods from Ganju et al., 2022.'));
     var b1 = add(button('Inspect', function () { S.step = 4; showInspect(); })); b1.style.width = '200px'; add(el('div', 'pv-note', 'View % Vegetated layers for different years'));
@@ -40,7 +77,7 @@
 
   // ---------- Inspect ----------
   function showInspect() {
-    ui = {}; MM.clearSide(); MM.titlePanel('Vegetated Fraction Viewer'); MM.addSwitcher('uvvr_viewer');
+    ui = {}; MM.clearSide(); MM.titlePanel('Vegetated Fraction Viewer');
     resolutionBlock(); thin();
     add(el('div', 'pv-h lg', 'Select Years to Display:')); add(el('div', 'pv-small', 'Check years to add layers to the map. The transparency sliders are at the bottom of the map.'));
     var grid = add(el('div', 'pv-grid4')); grid.style.maxHeight = '400px'; grid.style.overflowY = 'auto';
@@ -65,11 +102,13 @@
     U.layers[yy] = U.mode; refreshOpacity(); var op = U.opacity[yy] === undefined ? 1 : U.opacity[yy];
     if (U.mode === 'pixel') {
       openRaster(yy).then(function (g) { if (!U.layers[yy]) return;
-        MM.addToolLayer('vf:' + yy, new GeoRasterLayer({ georaster: g, opacity: op, resolution: 128, mask: S.selection.maskGeometry, mask_strategy: 'outside', pixelValuesToColorFn: function (px) { var v = px[0]; if (v === null || v === undefined || !isFinite(v) || v === g.noDataValue) return null; return colourOf(v); } })); }).catch(function () {});
+        MM.addToolLayer('vf:' + yy, new GeoRasterLayer({ georaster: g, opacity: op, resolution: 128, mask: S.selection.maskGeometry, mask_strategy: 'outside', pixelValuesToColorFn: function (px) { var v = px[0]; if (v === null || v === undefined || !isFinite(v) || v === g.noDataValue || v > VSCALE) return null; return colourOf(v / VSCALE); } })); }).catch(function () {});
     } else {
-      Promise.all([MM.load('units'), MM.load('uvegfrac')]).then(function (r) { if (!U.layers[yy]) return;
-        var feats = S.selection.unitIds.map(function (id) { return r[0].byId[id]; }).filter(Boolean); var means = r[1].units;
-        MM.addToolLayer('vf:' + yy, L.geoJSON({ type: 'FeatureCollection', features: feats }, { renderer: MM.canvas, interactive: false, style: function (f) { var m = means[f.properties.uid] && means[f.properties.uid][yy]; var c = binColour(m ? m[0] : 0); return { color: c, fillColor: c, weight: 1, opacity: op, fillOpacity: 0.67 * op }; } })); });
+      MM.load('units').then(function (units) {
+        var feats = S.selection.unitIds.map(function (id) { return units.byId[id]; }).filter(Boolean);
+        return loadMeans(feats).then(function (M) { if (!U.layers[yy]) return;
+          MM.addToolLayer('vf:' + yy, L.geoJSON({ type: 'FeatureCollection', features: feats }, { renderer: MM.canvas, interactive: false, style: function (f) { var m = unitMean(M, f.properties.uid, yy); var c = binColour(m === null ? 0 : m); return { color: c, fillColor: c, weight: 1, opacity: op, fillOpacity: 0.67 * op }; } })); });
+      }).catch(function () {});
     }
   }
   function removeInspectLayer(yy) { MM.removeToolLayer('vf:' + yy); delete U.layers[yy]; refreshOpacity(); }
@@ -143,17 +182,31 @@
     return openRaster(years[0]).then(function (g0) {
       var b = sel.bbox; var left = Math.max(0, Math.floor((b[0] - g0.xmin) / g0.pixelWidth)), right = Math.min(g0.width, Math.ceil((b[2] - g0.xmin) / g0.pixelWidth)), top = Math.max(0, Math.floor((g0.ymax - b[3]) / g0.pixelHeight)), bottom = Math.min(g0.height, Math.ceil((g0.ymax - b[1]) / g0.pixelHeight));
       var W = right - left, H = bottom - top; if (W <= 0 || H <= 0) throw new Error('selection outside the vegetated-fraction grid');
+      if (W * H > MAX_STACK_PX) throw new Error('The selected area spans ' + (W * H / 1e6).toFixed(1) + ' million pixels; pixel-wise analysis handles up to ' + (MAX_STACK_PX / 1e6) + ' million. Select fewer marsh units, or use Marsh Unit-wise.');
       var win = { left: left, top: top, right: right, bottom: bottom, width: W, height: H, resampleMethod: 'nearest' };
       var stack = { years: years, W: W, H: H, xmin: g0.xmin + left * g0.pixelWidth, ymax: g0.ymax - top * g0.pixelHeight, px: g0.pixelWidth, py: g0.pixelHeight, data: [], inside: null };
-      stack.inside = new Uint8Array(W * H); for (var r = 0; r < H; r++) for (var c = 0; c < W; c++) { stack.inside[r * W + c] = MM.inSelection(stack.xmin + (c + 0.5) * stack.px, stack.ymax - (r + 0.5) * stack.py) ? 1 : 0; }
+      stack.inside = selectionMask(stack);
       var done = 0;
-      return MM.pool(years, function (yy) { return openRaster(yy).then(function (g) { return g.getValues(win); }).then(function (vals) { var arr = new Float32Array(W * H); var rows = vals[0]; for (var r = 0; r < H; r++) { var row = rows[r]; for (var c = 0; c < W; c++) { var v = row ? row[c] : null; arr[r * W + c] = (v === null || v === undefined || !isFinite(v) || v > 1 || v < 0) ? NaN : v; } } stack.data[years.indexOf(yy)] = arr; }).catch(function () { stack.data[years.indexOf(yy)] = null; }).then(function () { done++; if (req === U.reqId && ui.loading) ui.loading.textContent = 'Generating statistics... (' + done + ' / ' + years.length + ' years)'; }); }, 4).then(function () { return stack; });
+      return MM.pool(years, function (yy) { return openRaster(yy).then(function (g) { return g.getValues(win); }).then(function (vals) { var arr = new Uint8Array(W * H); var rows = vals[0]; for (var r = 0; r < H; r++) { var row = rows[r]; for (var c = 0; c < W; c++) { var v = row ? row[c] : null; arr[r * W + c] = (v === null || v === undefined || !isFinite(v) || v > VSCALE || v < 0) ? VNODATA : v; } } stack.data[years.indexOf(yy)] = arr; }).catch(function () { stack.data[years.indexOf(yy)] = null; }).then(function () { done++; if (req === U.reqId && ui.loading) ui.loading.textContent = 'Generating statistics... (' + done + ' / ' + years.length + ' years)'; }); }, 4).then(function () { return stack; });
     });
+  }
+  // which pixels of the stack lie in the selection (pixel centres, as MM.inSelection): the selection is drawn on a canvas the size
+  // of the stack, one polygon at a time, and a drawn shape (Draw method) is intersected with it
+  function selectionMask(stack) {
+    var W = stack.W, H = stack.H, sel = S.selection;
+    function draw(polys) {
+      var cv = document.createElement('canvas'); cv.width = W; cv.height = H; var c = cv.getContext('2d', { willReadFrequently: true }); c.fillStyle = '#000';
+      polys.forEach(function (rings) { c.beginPath(); rings.forEach(function (ring) { ring.forEach(function (pt, i) { var x = (pt[0] - stack.xmin) / stack.px, y = (stack.ymax - pt[1]) / stack.py; if (i) c.lineTo(x, y); else c.moveTo(x, y); }); c.closePath(); }); c.fill('evenodd'); });
+      var d = c.getImageData(0, 0, W, H).data, m = new Uint8Array(W * H); for (var i = 0; i < W * H; i++) m[i] = d[i * 4 + 3] >= 128 ? 1 : 0; return m;
+    }
+    var m = draw(sel.method === 'Bounding Boxes' && sel.marshPolys ? sel.marshPolys : sel.polys);
+    if (sel.clip) { var k = draw(sel.clip); for (var i = 0; i < m.length; i++) m[i] = m[i] && k[i]; }
+    return m;
   }
   function buildPixelStatistic(req) {
     loadStack(req).then(function (stack) {
       if (req !== U.reqId) return; U.stack = stack; var W = stack.W, H = stack.H, out = new Float32Array(W * H), vals = [];
-      for (var i = 0; i < W * H; i++) { out[i] = NaN; if (!stack.inside[i]) continue; var xs = [], ys = []; for (var k = 0; k < stack.years.length; k++) { var a = stack.data[k]; if (!a) continue; var v = a[i]; if (v === v) { xs.push(stack.years[k]); ys.push(v); } } var s = statOfSeries(U.stat, xs, ys); if (s !== null && isFinite(s)) { out[i] = s; vals.push(s); } }
+      for (var i = 0; i < W * H; i++) { out[i] = NaN; if (!stack.inside[i]) continue; var xs = [], ys = []; for (var k = 0; k < stack.years.length; k++) { var a = stack.data[k]; if (!a) continue; var v = a[i]; if (v !== VNODATA) { xs.push(stack.years[k]); ys.push(v / VSCALE); } } var s = statOfSeries(U.stat, xs, ys); if (s !== null && isFinite(s)) { out[i] = s; vals.push(s); } }
       if (!vals.length) { setStatus(ui.loading, 'Error generating raster.', '#c00'); return; }
       var p2 = MM.percentile(vals, 0.02), p98 = MM.percentile(vals, 0.98); var mn = p2, mx = p98; if (U.stat === 'slope') { var m = Math.max(Math.abs(p2), Math.abs(p98)); mn = -m; mx = m; } if (!(mx > mn)) { mn = 0; mx = 1; }
       var rows = []; for (var r = 0; r < H; r++) rows.push(out.subarray(r * W, (r + 1) * W));
@@ -163,10 +216,13 @@
       setStatus(ui.loading, '✓ Raster generated', 'green'); analyzeLegend(ui.legend, mn, mx); statHistogram(vals, 'pixels');
     }).catch(function (e) { if (req !== U.reqId) return; setStatus(ui.loading, 'Error generating raster. ' + (e.message || ''), '#c00'); });
   }
-  function unitStat(means, uid) { var xs = [], ys = []; yearsInRange().forEach(function (yy) { var m = means[uid] && means[uid][yy]; if (m) { xs.push(yy); ys.push(m[0]); } }); return { stat: statOfSeries(U.stat, xs, ys), xs: xs, ys: ys }; }
+  function unitStat(means, uid) { var xs = [], ys = []; yearsInRange().forEach(function (yy) { var m = unitMean(means, uid, yy); if (m !== null) { xs.push(yy); ys.push(m); } }); return { stat: statOfSeries(U.stat, xs, ys), xs: xs, ys: ys }; }
   function buildUnitStatistic(req) {
-    Promise.all([MM.load('units'), MM.load('uvegfrac')]).then(function (r) {
-      if (req !== U.reqId) return; var feats = S.selection.unitIds.map(function (id) { return r[0].byId[id]; }).filter(Boolean); var means = r[1].units;
+    MM.load('units').then(function (units) {
+      var fs = S.selection.unitIds.map(function (id) { return units.byId[id]; }).filter(Boolean);
+      return loadMeans(fs).then(function (M) { return [fs, M]; });
+    }).then(function (r) {
+      if (req !== U.reqId) return; var feats = r[0]; var means = r[1];
       if (!feats.length) { setStatus(ui.loading, 'Error or no marsh units found.', '#c00'); return; }
       var vals = {}; var list = []; feats.forEach(function (f) { var s = unitStat(means, f.properties.uid).stat; if (s !== null && isFinite(s)) { vals[f.properties.uid] = s; list.push(s); } });
       if (!list.length) { setStatus(ui.loading, 'No valid statistic values found.', '#c00'); return; }
@@ -185,7 +241,7 @@
   }
   function sampleStack(fn) {                                  // fn(index) -> include pixel; returns [{year, value}] of per-year means
     var st = U.stack; var out = [];
-    st.years.forEach(function (yy, k) { var a = st.data[k]; if (!a) return; var sum = 0, n = 0; for (var i = 0; i < st.W * st.H; i++) { if (!fn(i)) continue; var v = a[i]; if (v === v) { sum += v; n++; } } if (n) out.push({ year: yy, value: sum / n }); });
+    st.years.forEach(function (yy, k) { var a = st.data[k]; if (!a) return; var sum = 0, n = 0; for (var i = 0; i < st.W * st.H; i++) { if (!fn(i)) continue; var v = a[i]; if (v !== VNODATA) { sum += v / VSCALE; n++; } } if (n) out.push({ year: yy, value: sum / n }); });
     return out;
   }
   function pixelSeries(latlng) {
@@ -229,5 +285,5 @@
     ui.info.appendChild(el('div', 'pv-small', 'R²: ' + r2.toFixed(4)));
   }
 
-  MM.registerTool({ id: 'uvvr_viewer', label: 'UVVR Viewer', title: 'Vegetated Fraction Viewer', group: 'external', selection: { defaultMethod: 'Marsh Units' }, start: function () { S.step = 2; showModeSelection(); }, switchIn: function () { S.step = 3; showModeSelection(); }, clear: clearTool });
+  MM.registerTool({ id: 'uvvr_viewer', label: 'UVVR Viewer', title: 'Vegetated Fraction Viewer', group: 'external', selection: { methods: ['Marsh Units', 'Draw'], defaultMethod: 'Marsh Units' }, start: function () { S.step = 2; showModeSelection(); }, switchIn: function () { S.step = 3; showModeSelection(); }, clear: clearTool });
 })(window.MM);

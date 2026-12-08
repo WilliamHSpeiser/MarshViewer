@@ -4,6 +4,5 @@
 (function () {
   'use strict';
   [
-    { id: 'uvvr_viewer', label: 'UVVR Viewer', description: 'Vegetated fraction and the unvegetated-vegetated marsh ratio (UVVR) of the marsh surface, from Ganju et al., 2022.' }
   ].forEach(function (t) { t.group = 'analysis'; t.pending = true; MM.registerTool(t); });
 })();

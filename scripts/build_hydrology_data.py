@@ -110,12 +110,10 @@ def simplified(gdf_eq, tol_m):
     return g.to_crs(4326)
 
 
-def main():
-    for sub in ('units', 'pools'): os.makedirs(os.path.join(OUT, sub), exist_ok=True)
-    now = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M UTC')
-
-    # ---------- marsh units ----------
-    print('reading marsh units ...', flush=True)
+def load_units():
+    """The marsh units of the build's states, one row per unit id, full resolution, EPSG:5070: columns state, source_file, FID_CMU,
+    uid (0..n-1, ordered by state as in STATES, then FID_CMU), a (area, m2), geometry. Also returns the number of source polygons.
+    Shared with scripts/build_uvvr_unit_means.py so both builds number the units identically."""
     u = pyogrio.read_dataframe(UNITS, where="state IN ('%s')" % "','".join(STATES))
     assert set(u.state.unique()) == set(STATES), f'states in the unit file: {sorted(u.state.unique())}'
     ue = u.to_crs(EQ_AREA)
@@ -134,10 +132,20 @@ def main():
     um = um.sort_values(['order', 'FID_CMU'], kind='stable').reset_index(drop=True)
     um['uid'] = np.arange(len(um)); um['a'] = um.geometry.area.round(0)
     print(f'  {len(ue):,} unit polygons merged into {len(um):,} units by id: ' + ', '.join(f'{s} {int((ue.state == s).sum()):,} -> {int((um.state == s).sum()):,}' for s in STATES), flush=True)
+    return um, int(len(ue))
+
+
+def main():
+    for sub in ('units', 'pools'): os.makedirs(os.path.join(OUT, sub), exist_ok=True)
+    now = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M UTC')
+
+    # ---------- marsh units ----------
+    print('reading marsh units ...', flush=True)
+    um, n_source = load_units()
     ud = gpd.GeoDataFrame(geometry=[slim(g, UNIT_MIN_HOLE_M2, UNIT_MIN_PART_M2) for g in um.geometry.values], crs=EQ_AREA)   # display shapes
     uw = gpd.GeoDataFrame({'uid': um.uid.values, 'st': um.state.values, 'fid': um.FID_CMU.astype(int).values, 'a': um.a.values},
                           geometry=simplified(ud, UNIT_TOL_M).values, crs=4326)
-    uindex = {'generated': now, 'source': os.path.basename(UNITS), 'merged': 'vegetated and unvegetated parts of a unit merged by FID_CMU', 'source_polygons': int(len(ue)), 'simplify_m': UNIT_TOL_M, 'min_hole_m2': UNIT_MIN_HOLE_M2, 'min_part_m2': UNIT_MIN_PART_M2,
+    uindex = {'generated': now, 'source': os.path.basename(UNITS), 'merged': 'vegetated and unvegetated parts of a unit merged by FID_CMU', 'source_polygons': n_source, 'simplify_m': UNIT_TOL_M, 'min_hole_m2': UNIT_MIN_HOLE_M2, 'min_part_m2': UNIT_MIN_PART_M2,
               'coordinate_decimals': 5, 'skipped': SKIPPED, 'citations': CITATIONS, 'states': {}}
     written = set()
     for s in STATES:
