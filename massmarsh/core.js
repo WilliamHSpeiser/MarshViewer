@@ -114,7 +114,7 @@ window.MM = (function () {
       });
     });
   }
-  var DATA_VERSION = '20261208a';          // bumped when the repo data files change (server-side files are not versioned)
+  var DATA_VERSION = '20261208b';          // bumped when the repo data files change (server-side files are not versioned)
   function getJSON(url) {
     var u = url.indexOf(DATA_BASE) === 0 ? url + '?v=' + DATA_VERSION : url;
     return fetch(u).then(function (r) { if (!r.ok) throw new Error(r.status + ' ' + url); return r.json(); }).catch(function (e) {

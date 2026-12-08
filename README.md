@@ -36,7 +36,8 @@ d3f5c56) and stripped down. The two sites are separate repos; changes are not sh
 ## Data (data/, built by scripts/build_hydrology_data.py, env Chapter3)
 
 - data/units/<ST>.geojson + index.json: USGS conceptual marsh units of ME, NH, MA and CT (from the pool analysis file
-  all_marsh_units.gpkg), simplified for display. Rhode Island has no units yet and is left out.
+  all_marsh_units.gpkg), one feature per unit id (the vegetated and unvegetated polygons of a unit are merged: 23,147
+  polygons, 15,110 units), simplified for display. Rhode Island has no units yet and is left out.
 - data/pools/<ST>.geojson + index.json: the pools of those states from ne_flagship_2of3_8state_bldgfiltered.gpkg with the
   MassMarsh Pool Viewer's stored Landsat slopes and, per pool, the ids of the marsh units it touches (computed on the
   full-resolution shapes).

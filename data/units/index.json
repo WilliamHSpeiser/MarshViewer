@@ -1,6 +1,8 @@
 {
- "generated": "2026-12-08 15:35 UTC",
+ "generated": "2026-12-08 16:22 UTC",
  "source": "all_marsh_units.gpkg",
+ "merged": "vegetated and unvegetated parts of a unit merged by FID_CMU",
+ "source_polygons": 23147,
  "simplify_m": 5,
  "min_hole_m2": 500,
  "min_part_m2": 250,
@@ -18,24 +20,24 @@
  "states": {
   "ME": {
    "file": "ME.geojson",
-   "n": 8955,
-   "not_drawn": 4,
+   "n": 4627,
+   "not_drawn": 0,
    "bbox": [
     -70.82858,
     43.06919,
-    -66.98482,
+    -66.98478,
     45.09605
    ]
   },
   "NH": {
    "file": "NH.geojson",
-   "n": 2711,
-   "not_drawn": 19,
+   "n": 1404,
+   "not_drawn": 0,
    "bbox": [
     -70.95109,
     42.86284,
     -70.71214,
-    43.2087
+    43.20871
    ]
   },
   "MA": {
@@ -51,13 +53,13 @@
   },
   "CT": {
    "file": "CT.geojson",
-   "n": 4872,
-   "not_drawn": 6,
+   "n": 2499,
+   "not_drawn": 0,
    "bbox": [
-    -73.65848,
+    -73.65845,
     40.98388,
-    -71.83192,
-    41.53219
+    -71.8319,
+    41.53218
    ]
   }
  }

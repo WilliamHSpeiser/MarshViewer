@@ -8,9 +8,11 @@ Outputs (data/, served with the site):
   units/<ST>.geojson   USGS conceptual marsh units of state ST for display and selection: 5 m simplified, 5 decimals, holes under
                        500 m2 filled and detached parts under 250 m2 dropped (never a unit's largest part). The Maine, New
                        Hampshire and Connecticut units come as tens of thousands of lidar-pixel fragments (155,200 parts for
-                       8,959 Maine units), which no browser needs to draw. Properties: uid (unit id, unique across the
-                       states), st, fid (FID_CMU of the USGS file), typ (vegetated | unvegetated), a (area of the full shape, m2).
-                       Pool membership (u in the pool files) is computed on the full-resolution units, not on these.
+                       8,959 Maine polygons), which no browser needs to draw. A unit is ONE feature: the vegetated and the
+                       unvegetated polygon that share a FID_CMU in the Maine, New Hampshire and Connecticut files are merged
+                       (Massachusetts already has one polygon per unit). Properties: uid (unit id, unique across the states),
+                       st, fid (FID_CMU of the USGS file), a (area of the full merged shape, m2).
+                       Pool membership (u in the pool files) is computed on the full-resolution merged units, not on these.
   units/index.json     {states: {ST: {file, n, bbox}}, citations: {ST: text}, generated}
   pools/<ST>.geojson   pools whose geographic state is ST, 1 m simplified, 6 decimals. Properties: pid (pool_idx, the row id of the
                        flagship inventory), st, a (area_m2), sl (Landsat MNDWI slope, MNDWI/yr, summer Jun-Aug scenes 1985-2026,
@@ -116,20 +118,26 @@ def main():
     print('reading marsh units ...', flush=True)
     u = pyogrio.read_dataframe(UNITS, where="state IN ('%s')" % "','".join(STATES))
     assert set(u.state.unique()) == set(STATES), f'states in the unit file: {sorted(u.state.unique())}'
-    u['order'] = u.state.map({s: i for i, s in enumerate(STATES)})
-    u = u.sort_values(['order', 'FID_CMU', 'CMU_ID'], kind='stable').reset_index(drop=True)
-    u['uid'] = np.arange(len(u))
-    u['typ'] = u.CMU_ID.str.rsplit('_', n=1).str[-1]
-    assert u.typ.isin(['vegetated', 'unvegetated']).all(), f'unexpected unit types: {sorted(u.typ.unique())}'
     ue = u.to_crs(EQ_AREA)
     bad = ~ue.geometry.is_valid
     if bad.any():
         print(f'  repairing {int(bad.sum())} invalid unit polygons (buffer 0)', flush=True); ue.loc[bad, 'geometry'] = ue.geometry[bad].buffer(0)
-    ue['a'] = ue.geometry.area.round(0)
-    ud = gpd.GeoDataFrame(geometry=[slim(g, UNIT_MIN_HOLE_M2, UNIT_MIN_PART_M2) for g in ue.geometry.values], crs=EQ_AREA)   # display shapes
-    uw = gpd.GeoDataFrame({'uid': u.uid.values, 'st': u.state.values, 'fid': u.FID_CMU.astype(int).values, 'typ': u.typ.values, 'a': ue.a.values},
+    # One unit per id (William, 2026-12-08): the unit file holds the vegetated and the unvegetated part of a Maine, New Hampshire
+    # or Connecticut unit as two polygons with the same FID_CMU (Massachusetts has one polygon per unit). The parts are merged, so a
+    # unit is one shape with its full area and the splits between the two parts are gone.
+    key = ['state', 'source_file', 'FID_CMU']
+    per_id = ue.groupby(key).size()
+    assert per_id.max() <= 2, f'a unit id has {int(per_id.max())} polygons, expected a vegetated and an unvegetated part at most'
+    um = ue[key + ['geometry']].dissolve(by=key, as_index=False)
+    assert um.geometry.geom_type.isin(['Polygon', 'MultiPolygon']).all(), 'merging the unit parts produced a non-polygon geometry'
+    um['order'] = um.state.map({s: i for i, s in enumerate(STATES)})
+    um = um.sort_values(['order', 'FID_CMU'], kind='stable').reset_index(drop=True)
+    um['uid'] = np.arange(len(um)); um['a'] = um.geometry.area.round(0)
+    print(f'  {len(ue):,} unit polygons merged into {len(um):,} units by id: ' + ', '.join(f'{s} {int((ue.state == s).sum()):,} -> {int((um.state == s).sum()):,}' for s in STATES), flush=True)
+    ud = gpd.GeoDataFrame(geometry=[slim(g, UNIT_MIN_HOLE_M2, UNIT_MIN_PART_M2) for g in um.geometry.values], crs=EQ_AREA)   # display shapes
+    uw = gpd.GeoDataFrame({'uid': um.uid.values, 'st': um.state.values, 'fid': um.FID_CMU.astype(int).values, 'a': um.a.values},
                           geometry=simplified(ud, UNIT_TOL_M).values, crs=4326)
-    uindex = {'generated': now, 'source': os.path.basename(UNITS), 'simplify_m': UNIT_TOL_M, 'min_hole_m2': UNIT_MIN_HOLE_M2, 'min_part_m2': UNIT_MIN_PART_M2,
+    uindex = {'generated': now, 'source': os.path.basename(UNITS), 'merged': 'vegetated and unvegetated parts of a unit merged by FID_CMU', 'source_polygons': int(len(ue)), 'simplify_m': UNIT_TOL_M, 'min_hole_m2': UNIT_MIN_HOLE_M2, 'min_part_m2': UNIT_MIN_PART_M2,
               'coordinate_decimals': 5, 'skipped': SKIPPED, 'citations': CITATIONS, 'states': {}}
     written = set()
     for s in STATES:
@@ -167,7 +175,7 @@ def main():
         print(f'  repairing {int(bad.sum())} invalid pool polygons (buffer 0)', flush=True); pe.loc[bad, 'geometry'] = pe.geometry[bad].buffer(0)
     # pool x unit overlay on the full-resolution shapes (any contact, any state)
     print('intersecting pools with marsh units ...', flush=True)
-    j = gpd.sjoin(pe[['pid', 'geometry']], ue[['uid', 'geometry']], how='inner', predicate='intersects')
+    j = gpd.sjoin(pe[['pid', 'geometry']], um[['uid', 'geometry']], how='inner', predicate='intersects')
     ulist = j.groupby('pid').uid.apply(lambda x: sorted(int(v) for v in x)).to_dict()
     p['u'] = [ulist.get(int(pid), []) for pid in p.pid.values]
     orphan = int(sum(1 for us in p.u.values if us and not any(x in written for x in us)))
@@ -188,7 +196,7 @@ def main():
     meta = {'generated': now, 'states': STATES, 'skipped': SKIPPED, 'counts': counts, 'pools_only_in_undrawn_units': orphan,
             'units_source': os.path.basename(UNITS), 'pools_source': os.path.basename(FLAGSHIP), 'pool_id_source': os.path.basename(STATE_GEO),
             'slopes_source': 'MassMarsh Pool Viewer per-state pool files (build_pool_viewer_data.py), property sl: least-squares slope of pool-mean Landsat MNDWI on June-August scenes, 1985-2026 (at least 14 scenes), MNDWI per year',
-            'pool_unit_link': 'u = ids of the marsh units a pool polygon intersects (full-resolution shapes, EPSG:5070)'}
+            'pool_unit_link': 'u = ids of the marsh units (vegetated and unvegetated parts merged by FID_CMU) a pool polygon intersects (full-resolution shapes, EPSG:5070)'}
     json.dump(meta, open(os.path.join(OUT, 'meta.json'), 'w'), indent=1)
     print('done', flush=True)
 
