@@ -1,14 +1,16 @@
 /* Hydrology Viewer (MarshViewer): baseline statistics on the mapped marsh hydrology features of a selected assessment area.
  *
  * Step 1 is the shared assessment-area selection of the core (marsh units of the New England states, or a drawn shape).
- * Step 2 lists the feature types as drop-downs: Pools (built), Channels and Ditches (not built yet).
+ * Step 2 lists the feature types as drop-downs: Pools (built), Channels and Ditches (not built yet). Each has a check box
+ * beside its name that puts the layer on the map or takes it off, independently of the drop-down: the triangle only opens
+ * the statistics. Opening the statistics for the first time also turns the layer on, unless the reader already set the box.
  *
  * Pools: every pool of the flagship inventory (data/pools/<ST>.geojson, scripts/build_hydrology_data.py) that intersects a
  * selected marsh unit (property u of a pool = the unit ids it touches), drawn and coloured by its stored Landsat MNDWI slope as
  * in the MassMarsh Pool Viewer (summer scenes 1985-2026, MNDWI per year; "growth rate" in this tool). The section shows the
- * cumulative distribution of pool sizes and a histogram of growth rates, both limited to the size range typed in Min Pool /
- * Max Pool; that subset also drives the map, the downloads and the Priority List (the n largest or the n fastest-growing
- * pools over 900 m2, labelled on the map, removable one by one).
+ * cumulative distribution of pool sizes and a histogram of growth rates. Min Pool / Max Pool limit those two plots (and the
+ * polygon download) to a size range; the map and the Priority List always show every pool of the area (William, 2026-12-08).
+ * The Priority List is the n largest or the n fastest-growing pools over 900 m2, labelled on the map, removable one by one.
  */
 (function (MM) {
   'use strict';
@@ -19,7 +21,7 @@
   var CYAN = '#00e5ff';
   var REQ = 0;                               // bumped whenever the tool is cleared: a pool load that answers later is dropped
   var H = fresh();
-  function fresh() { return { all: null, subset: [], min: null, max: null, colorMin: -DEFAULT_RANGE, colorMax: DEFAULT_RANGE, poolsOpen: false, prioOpen: false, mode: 'size', n: null, nUser: false, removed: {}, listed: [], selected: null, ui: {} }; }
+  function fresh() { return { all: null, subset: [], min: null, max: null, colorMin: -DEFAULT_RANGE, colorMax: DEFAULT_RANGE, layerOn: false, layerTouched: false, loading: null, statsOpen: false, prioOpen: false, mode: 'size', n: null, nUser: false, removed: {}, listed: [], selected: null, ui: {} }; }
   function themeBlue() { try { return getComputedStyle(document.documentElement).getPropertyValue('--mv-blue').trim() || '#1270A6'; } catch (e) { return '#1270A6'; } }
 
   // ---------- formatting ----------
@@ -30,10 +32,19 @@
   function poolColor(f) { var v = slopeOf(f); return v === null ? '#888888' : rgbToHex(MM.rampColor(v, PAL, H.colorMin, H.colorMax)); }
 
   // ---------- drop-down section: grey triangle (cyan on hover) that turns down when open ----------
+  // o.check: { label, disabled, title, onChange(checked) } adds a check box to the right of the name (the layer's map switch);
+  // a click on it never opens or closes the drop-down. info is a short note after it (loading, nothing found).
   function disclosure(parent, label, o) {
     var wrap = el('div', 'hv-disc'), head = el('div', 'hv-disc-head'), body = el('div', 'hv-disc-body');
     head.tabIndex = 0; head.setAttribute('role', 'button'); head.setAttribute('aria-expanded', 'false');
     head.appendChild(el('span', 'hv-tri')); head.appendChild(el('span', 'hv-disc-label', label));
+    var box = null, info = null;
+    if (o.check) {
+      box = el('input', 'hv-disc-check'); box.type = 'checkbox'; box.disabled = !!o.check.disabled; box.title = o.check.title || o.check.label; box.setAttribute('aria-label', o.check.label);
+      ['click', 'keydown', 'keyup'].forEach(function (ev) { box.addEventListener(ev, function (e) { e.stopPropagation(); }); });
+      box.addEventListener('change', function () { if (o.check.onChange) o.check.onChange(box.checked); });
+      head.appendChild(box); info = el('span', 'hv-disc-info'); head.appendChild(info);
+    }
     body.style.display = 'none'; wrap.appendChild(head); wrap.appendChild(body); parent.appendChild(wrap);
     var open = false, built = false;
     function toggle() {
@@ -43,7 +54,7 @@
     }
     head.addEventListener('click', toggle);
     head.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
-    return { wrap: wrap, body: body, toggle: toggle };
+    return { wrap: wrap, body: body, toggle: toggle, box: box, info: info };
   }
 
   // ---------- Step 2 ----------
@@ -56,10 +67,14 @@
     clearTool(); MM.clearSide(); MM.titlePanel('Hydrology Viewer'); S.activeTool = 'hydrology_viewer'; S.step = 2;
     add(el('div', 'pv-step', 'Step 2: Explore Hydrology Features'));
     add(el('div', 'pv-small', 'Assessment area: ' + (S.selection ? S.selection.label : '')));
-    add(el('div', 'pv-h', 'Open a feature type to map it and see its statistics for the assessment area.'));
-    disclosure(MM.side, 'Pools', { build: buildPools, open: function () { H.poolsOpen = true; if (H.all) drawPools(); }, close: function () { H.poolsOpen = false; hidePools(); } });
-    disclosure(MM.side, 'Channels', { build: function (b) { b.appendChild(el('div', 'pv-tool-pending', 'Under construction: channels are not available yet.')); } });
-    disclosure(MM.side, 'Ditches', { build: function (b) { b.appendChild(el('div', 'pv-tool-pending', 'Under construction: ditches are not available yet.')); } });
+    add(el('div', 'pv-h', 'Hydrology layers'));
+    add(el('div', 'pv-small', 'Tick the box beside a layer to show it on the map. Click the triangle to open its statistics.')).style.marginBottom = '8px';
+    H.ui.poolsDisc = disclosure(MM.side, 'Pools', { build: buildPools,
+      check: { label: 'Show pools on the map', onChange: function (on) { H.layerTouched = true; setLayer(on); } },
+      open: function () { H.statsOpen = true; if (!H.layerTouched && !H.layerOn) { H.ui.poolsDisc.box.checked = true; setLayer(true); } else drawLabels(); },   // first look at the statistics: the layer comes on with them
+      close: function () { H.statsOpen = false; drawLabels(); } });                                 // the Priority List labels go with the list
+    disclosure(MM.side, 'Channels', { check: { label: 'Show channels on the map', disabled: true, title: 'Channels are not available yet' }, build: function (b) { b.appendChild(el('div', 'pv-tool-pending', 'Under construction: channels are not available yet.')); } });
+    disclosure(MM.side, 'Ditches', { check: { label: 'Show ditches on the map', disabled: true, title: 'Ditches are not available yet' }, build: function (b) { b.appendChild(el('div', 'pv-tool-pending', 'Under construction: ditches are not available yet.')); } });
     MM.backButton(function () { MM.startTool('hydrology_viewer'); });
   }
 
@@ -74,16 +89,31 @@
       return !s.clip || MM.featureTouchesPolys(f, s.clip, clipB);
     });
   }
+  function headInfo(text) { var d = H.ui.poolsDisc; if (d && d.info) d.info.textContent = text || ''; }
+  function ensurePools() {                                    // the pools of the selection, loaded once for the map layer and the statistics
+    if (H.loading) return H.loading;
+    var req = REQ; headInfo('loading...');
+    H.loading = MM.load('pools').then(function (pools) {
+      if (req !== REQ) return false;
+      H.all = selectionPools(pools); H.subset = H.all.slice();
+      var slopes = H.all.map(slopeOf).filter(function (v) { return v !== null; });   // colour range: every pool of the selection
+      var m = Math.max(Math.abs(MM.percentile(slopes, 0.02)), Math.abs(MM.percentile(slopes, 0.98))); if (!isFinite(m) || m === 0) m = DEFAULT_RANGE; H.colorMin = -m; H.colorMax = m;
+      headInfo(H.all.length ? '' : 'no pools in this area'); return true;
+    });
+    H.loading.catch(function () { if (req === REQ) { headInfo('could not load pools'); H.loading = null; } });
+    return H.loading;
+  }
+  function setLayer(on) {                                     // the Pools check box: the layer on the map, with or without the statistics open
+    H.layerOn = on; if (!on) { hidePools(); return; }
+    ensurePools().then(function (ok) { if (ok && H.layerOn) drawPools(); }).catch(function () {});
+  }
   function buildPools(body) {
     var ui = H.ui; ui.status = el('div'); body.appendChild(ui.status); setStatus(ui.status, 'Loading pools...', '#888', true);
     ui.content = el('div'); ui.content.style.display = 'none'; body.appendChild(ui.content);
     var req = REQ;
-    MM.load('pools').then(function (pools) {
-      if (req !== REQ) return;
-      H.all = selectionPools(pools);
+    ensurePools().then(function (ok) {
+      if (!ok || req !== REQ) return;
       if (!H.all.length) { setStatus(ui.status, 'No pools found in this area.', '#c00'); return; }
-      var slopes = H.all.map(slopeOf).filter(function (v) { return v !== null; });   // colour range: the whole selection, so a size subset keeps its colours
-      var m = Math.max(Math.abs(MM.percentile(slopes, 0.02)), Math.abs(MM.percentile(slopes, 0.98))); if (!isFinite(m) || m === 0) m = DEFAULT_RANGE; H.colorMin = -m; H.colorMax = m;
       buildPoolsContent(); applySubset();
     }).catch(function (e) { if (req === REQ) setStatus(ui.status, 'Error loading pools: ' + (e && e.message || e), '#c00'); });
   }
@@ -91,7 +121,7 @@
     var ui = H.ui, c = ui.content; c.innerHTML = ''; c.style.display = '';
     ui.cdf = el('div'); c.appendChild(ui.cdf);
     ui.hist = el('div'); c.appendChild(ui.hist);
-    var row = el('div', 'hv-row');                            // Min Pool / Max Pool on one line: the size subset
+    var row = el('div', 'hv-row');                            // Min Pool / Max Pool on one line: the size range of the two plots
     function bound(id, text) { var l = el('label', 'hv-lab', text); l.htmlFor = id; var i = el('input', 'hv-num'); i.type = 'text'; i.inputMode = 'decimal'; i.id = id; i.autocomplete = 'off'; row.appendChild(l); row.appendChild(i); return i; }
     ui.min = bound('hv-min', 'Min Pool (m²)'); ui.max = bound('hv-max', 'Max Pool (m²)');
     c.appendChild(row);
@@ -112,37 +142,35 @@
   function rangeWords() { return H.min === null && H.max === null ? '' : H.min !== null && H.max !== null ? fmtArea(H.min) + ' to ' + fmtArea(H.max) : H.min !== null ? 'at least ' + fmtArea(H.min) : 'at most ' + fmtArea(H.max); }
   function subsetNote() {
     var ui = H.ui, n = H.subset.length, N = H.all.length; ui.subsetNote.style.color = '#666';
-    ui.subsetNote.textContent = rangeWords() ? n.toLocaleString('en-US') + ' of ' + N.toLocaleString('en-US') + ' pools are ' + rangeWords() + '. The plots, the map, the downloads and the Priority List use this subset.' : 'Type a size range to limit the plots, the map, the downloads and the Priority List to pools of that size.';
+    ui.subsetNote.textContent = rangeWords() ? n.toLocaleString('en-US') + ' of ' + N.toLocaleString('en-US') + ' pools are ' + rangeWords() + '. The two plots and the polygon download use this size range; the map and the Priority List show every pool.' : 'Type a size range to limit the two plots (and the polygon download) to pools of that size.';
   }
   function applySubset() {
     var ui = H.ui, lo = H.min, hi = H.max;
     H.subset = H.all.filter(function (f) { var a = f.properties.a; return (lo === null || a >= lo) && (hi === null || a <= hi); });
-    if (H.selected !== null && !H.subset.some(function (f) { return f.properties.pid === H.selected; })) { H.selected = null; map.closePopup(); }
     var N = H.all.length, n = H.subset.length;
-    setStatus(ui.status, N.toLocaleString('en-US') + ' pool' + (N === 1 ? '' : 's') + ' in the assessment area' + (rangeWords() ? ', ' + n.toLocaleString('en-US') + ' in the size subset' : ''), 'green');
+    setStatus(ui.status, N.toLocaleString('en-US') + ' pool' + (N === 1 ? '' : 's') + ' in the assessment area' + (rangeWords() ? ', ' + n.toLocaleString('en-US') + ' in the plotted size range' : ''), 'green');
     subsetNote(); ui.dlNote.textContent = '';
-    drawCharts(); if (H.poolsOpen) drawPools(); else drawLabels();
-    refreshPriority();
+    drawCharts();                                             // only the plots follow the size range
   }
 
   // ---------- map ----------
   function hidePools() { ['hvgrey', 'hvcol', 'hvsel', 'hvlabels'].forEach(MM.removeToolLayer); MM.mapLegend(null); map.closePopup(); }
   function drawPools() {
     MM.removeToolLayer('hvgrey'); MM.removeToolLayer('hvcol');
-    var grey = H.subset.filter(function (f) { return slopeOf(f) === null; }), col = H.subset.filter(function (f) { return slopeOf(f) !== null; });
+    var grey = H.all.filter(function (f) { return slopeOf(f) === null; }), col = H.all.filter(function (f) { return slopeOf(f) !== null; });   // every pool of the area, whatever the plotted size range
     function each(f, lyr) { lyr.on('click', function (e) { L.DomEvent.stop(e); poolClicked(f, e.latlng); }); }
     if (grey.length) MM.addToolLayer('hvgrey', L.geoJSON({ type: 'FeatureCollection', features: grey }, { renderer: MM.canvas, style: { color: '#888888', weight: 1, fill: true, fillOpacity: 0 }, onEachFeature: each }));
     if (col.length) MM.addToolLayer('hvcol', L.geoJSON({ type: 'FeatureCollection', features: col }, { renderer: MM.canvas, style: function (f) { return { color: '#000000', weight: 1, fillColor: MM.rampColor(slopeOf(f), PAL, H.colorMin, H.colorMax), fillOpacity: 1 }; }, onEachFeature: each }));
     if (col.length) MM.legendBlock(null, PAL, H.colorMin, H.colorMax, ['Shrinking', 'Growing'], 'Pool growth rate (Landsat MNDWI slope/year)'); else MM.mapLegend(null);
     drawSelected(); drawLabels();
   }
-  function findPool(pid) { for (var i = 0; i < H.subset.length; i++) if (H.subset[i].properties.pid === pid) return H.subset[i]; return null; }
+  function findPool(pid) { for (var i = 0; i < H.all.length; i++) if (H.all[i].properties.pid === pid) return H.all[i]; return null; }
   function drawSelected() {                                   // the selected pool: cyan outline
-    MM.removeToolLayer('hvsel'); if (!H.poolsOpen || H.selected === null) return; var f = findPool(H.selected); if (!f) return;
+    MM.removeToolLayer('hvsel'); if (!H.layerOn || H.selected === null) return; var f = findPool(H.selected); if (!f) return;
     MM.addToolLayer('hvsel', L.geoJSON(f, { renderer: MM.canvas, interactive: false, style: { color: CYAN, weight: 3, opacity: 1, fill: false, lineJoin: 'round' } }));
   }
   function drawLabels() {                                     // the ids of the listed pools, above each pool
-    MM.removeToolLayer('hvlabels'); if (!H.poolsOpen || !H.prioOpen || !H.listed.length) return;
+    MM.removeToolLayer('hvlabels'); if (!H.layerOn || !H.statsOpen || !H.prioOpen || !H.listed.length) return;
     var g = L.layerGroup();
     H.listed.forEach(function (f) {
       var b = MM.featureBbox(f); var m = L.marker([b[3], (b[0] + b[2]) / 2], { icon: L.divIcon({ className: 'hv-pool-label', html: '<span>' + f.properties.pid + '</span>', iconSize: [0, 0] }), keyboard: false, title: 'Pool ' + f.properties.pid });
@@ -231,7 +259,7 @@
     });
   }
 
-  // ---------- downloads: the pool polygons of the size subset ----------
+  // ---------- downloads: the pool polygons of the plotted size range (every pool when no range is typed) ----------
   function exportPools(kind) {
     var ui = H.ui, n = H.subset.length; if (!n) { ui.dlNote.textContent = 'No pools to download.'; ui.dlNote.style.color = '#c00'; return; }
     var base = 'MarshViewer_pools_' + n + (H.min !== null ? '_min' + H.min : '') + (H.max !== null ? '_max' + H.max : '');
@@ -249,7 +277,7 @@
 
   // ---------- Priority List ----------
   function eligible() {                                       // pools that can be listed, best first
-    var out = H.subset.filter(function (f) { return !H.removed[f.properties.pid]; });
+    var out = H.all.filter(function (f) { return !H.removed[f.properties.pid]; });   // every pool of the area: the size range of the plots does not apply
     if (H.mode === 'growth') { out = out.filter(function (f) { return slopeOf(f) !== null && f.properties.a > GROWTH_MIN_AREA; }); out.sort(function (a, b) { return slopeOf(b) - slopeOf(a) || b.properties.a - a.properties.a; }); }
     else out.sort(function (a, b) { return b.properties.a - a.properties.a; });
     return out;
@@ -274,7 +302,7 @@
     H.n = n; ui.n.value = avail ? n : ''; ui.n.max = Math.max(1, avail); ui.n.disabled = !avail;
     H.listed = elig.slice(0, n);
     var removed = Object.keys(H.removed).length; ui.restore.style.display = removed ? '' : 'none'; ui.restore.textContent = 'Restore removed pools (' + removed + ')';
-    var what = H.mode === 'growth' ? 'pools larger than ' + GROWTH_MIN_AREA + ' m\u00b2 with a growth rate' : 'pools', where = rangeWords() ? ' in the size subset' : '';
+    var what = H.mode === 'growth' ? 'pools larger than ' + GROWTH_MIN_AREA + ' m\u00b2 with a growth rate' : 'pools', where = '';
     ui.prioNote.style.color = '#666';
     ui.prioNote.textContent = !avail ? 'No ' + what + where + '.' : (H.mode === 'growth' ? 'The ' + n + ' fastest-growing of ' : 'The ' + n + ' largest of ') + avail.toLocaleString('en-US') + ' ' + what + where + '. Click a pool to centre the map on it; \u00d7 removes it and brings in the next one.';
     ui.list.innerHTML = '';

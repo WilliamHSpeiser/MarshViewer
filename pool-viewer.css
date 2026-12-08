@@ -202,4 +202,6 @@ html, body { height: 100%; margin: 0; }
 .hv-pool-label span { position: absolute; transform: translate(-50%, -100%); white-space: nowrap; font: bold 11px Roboto, Arial, sans-serif; color: #fff; background: rgba(0, 0, 0, 0.72); border: 1px solid #00e5ff; border-radius: 3px; padding: 0 4px; margin-top: -3px; cursor: pointer; }
 .hv-pop { font: 12px Roboto, Arial, sans-serif; color: #222; line-height: 1.45; }
 .hv-pop-h { font-weight: bold; color: var(--mv-blue); margin-bottom: 2px; }
-
+.pv-side input.hv-disc-check { flex: 0 0 auto; width: 15px; height: 15px; margin: 0 0 0 2px; cursor: pointer; accent-color: var(--mv-blue); }
+.pv-side input.hv-disc-check:disabled { cursor: default; opacity: 0.5; }
+.hv-disc-info { font-size: 11px; font-weight: normal; font-style: italic; color: #888; }
