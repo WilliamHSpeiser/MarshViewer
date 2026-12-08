@@ -28,7 +28,7 @@ d3f5c56) and stripped down. The two sites are separate repos; changes are not sh
   List always show every pool of the area. A check box beside each layer name shows or hides the layer on the map without
   opening its statistics. While the pools are on the map, a Layer Transparency slider sits at the bottom of the map, as in
   the MassMarsh Pool Viewer.
-- massmarsh/tools-pending.js: the landing entries not built yet (Raster Viewer, UVVR Viewer). Selecting one shows its
+- massmarsh/tools-pending.js: the landing entry not built yet (UVVR Viewer; the Raster Viewer entry was removed). Selecting one shows its
   description and an under-construction note. When a tool is built, load its module from index.html and delete its entry here.
 - massmarsh/tool-*.js (other than tool-hydrology.js): the MassMarsh tool modules, unchanged and not loaded, kept as the starting
   point for the port. They expect Massachusetts data on the MassMarsh servers.

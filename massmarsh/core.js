@@ -446,7 +446,7 @@ window.MM = (function () {
     add(el('div', 'pv-small', 'For comments or questions, please contact:'));
     var a = el('a', '', 'William Speiser (wspeiser@umass.edu)'); a.href = 'mailto:wspeiser@umass.edu'; a.style.cssText = 'font-size:11px;color:#14558f;display:block;margin:0 0 10px 0'; add(a);
   }
-  var LANDING_TOOLS = ['hydrology_viewer', 'raster_viewer', 'uvvr_viewer'];
+  var LANDING_TOOLS = ['hydrology_viewer', 'uvvr_viewer'];   // the Raster Viewer entry was taken off the landing page on 2026-12-08 (William)
   // Landing entry of a tool. A tool registered with a description is selected first: its button is marked and the description
   // opens below it (one open at a time), followed by an under-construction note (tool.pending) or an "Open ..." button.
   // A tool without a description starts on the click, as on massmarshviewer.com.
