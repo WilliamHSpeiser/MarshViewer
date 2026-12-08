@@ -26,7 +26,8 @@ d3f5c56) and stripped down. The two sites are separate repos; changes are not sh
   rates, both limited by the Min Pool / Max Pool size range (as is the polygon download: GeoJSON, KML, shapefile), and the
   Priority List (the n largest, or the n fastest-growing pools over 900 m2, labelled on the map). The map and the Priority
   List always show every pool of the area. A check box beside each layer name shows or hides the layer on the map without
-  opening its statistics.
+  opening its statistics. While the pools are on the map, a Layer Transparency slider sits at the bottom of the map, as in
+  the MassMarsh Pool Viewer.
 - massmarsh/tools-pending.js: the landing entries not built yet (Raster Viewer, UVVR Viewer). Selecting one shows its
   description and an under-construction note. When a tool is built, load its module from index.html and delete its entry here.
 - massmarsh/tool-*.js (other than tool-hydrology.js): the MassMarsh tool modules, unchanged and not loaded, kept as the starting

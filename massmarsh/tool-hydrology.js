@@ -21,7 +21,7 @@
   var CYAN = '#00e5ff';
   var REQ = 0;                               // bumped whenever the tool is cleared: a pool load that answers later is dropped
   var H = fresh();
-  function fresh() { return { all: null, subset: [], min: null, max: null, colorMin: -DEFAULT_RANGE, colorMax: DEFAULT_RANGE, layerOn: false, layerTouched: false, loading: null, statsOpen: false, prioOpen: false, mode: 'size', n: null, nUser: false, removed: {}, listed: [], selected: null, ui: {} }; }
+  function fresh() { return { all: null, subset: [], min: null, max: null, colorMin: -DEFAULT_RANGE, colorMax: DEFAULT_RANGE, layerOn: false, layerTouched: false, opacity: 1, loading: null, statsOpen: false, prioOpen: false, mode: 'size', n: null, nUser: false, removed: {}, listed: [], selected: null, ui: {} }; }
   function themeBlue() { try { return getComputedStyle(document.documentElement).getPropertyValue('--mv-blue').trim() || '#1270A6'; } catch (e) { return '#1270A6'; } }
 
   // ---------- formatting ----------
@@ -59,7 +59,7 @@
 
   // ---------- Step 2 ----------
   function clearTool() {
-    REQ++; map.closePopup(); MM.clearToolLayers(); MM.mapLegend(null);
+    REQ++; map.closePopup(); MM.clearToolLayers(); MM.mapLegend(null); MM.mapOpacity(null);
     ['cdf', 'hist'].forEach(function (k) { var c = H.ui[k]; if (c && c._chart) { c._chart.destroy(); c._chart = null; } });
     H = fresh();
   }
@@ -154,14 +154,21 @@
   }
 
   // ---------- map ----------
-  function hidePools() { ['hvgrey', 'hvcol', 'hvsel', 'hvlabels'].forEach(MM.removeToolLayer); MM.mapLegend(null); map.closePopup(); }
+  function hidePools() { ['hvgrey', 'hvcol', 'hvsel', 'hvlabels'].forEach(MM.removeToolLayer); MM.mapLegend(null); MM.mapOpacity(null); map.closePopup(); }
+  // Layer transparency: the slider at the bottom of the map, as in the MassMarsh Pool Viewer (0 = invisible, 1 = opaque). The value is
+  // kept while the layer is switched off and on; the selected pool's cyan outline and the list labels stay fully visible.
+  function setOpacity(v) {
+    H.opacity = v; var g = MM.layers.tool.hvgrey, c = MM.layers.tool.hvcol;
+    if (g) g.setStyle({ opacity: v, fillOpacity: 0 }); if (c) c.setStyle({ opacity: v, fillOpacity: v });
+  }
   function drawPools() {
     MM.removeToolLayer('hvgrey'); MM.removeToolLayer('hvcol');
     var grey = H.all.filter(function (f) { return slopeOf(f) === null; }), col = H.all.filter(function (f) { return slopeOf(f) !== null; });   // every pool of the area, whatever the plotted size range
     function each(f, lyr) { lyr.on('click', function (e) { L.DomEvent.stop(e); poolClicked(f, e.latlng); }); }
-    if (grey.length) MM.addToolLayer('hvgrey', L.geoJSON({ type: 'FeatureCollection', features: grey }, { renderer: MM.canvas, style: { color: '#888888', weight: 1, fill: true, fillOpacity: 0 }, onEachFeature: each }));
-    if (col.length) MM.addToolLayer('hvcol', L.geoJSON({ type: 'FeatureCollection', features: col }, { renderer: MM.canvas, style: function (f) { return { color: '#000000', weight: 1, fillColor: MM.rampColor(slopeOf(f), PAL, H.colorMin, H.colorMax), fillOpacity: 1 }; }, onEachFeature: each }));
+    if (grey.length) MM.addToolLayer('hvgrey', L.geoJSON({ type: 'FeatureCollection', features: grey }, { renderer: MM.canvas, style: { color: '#888888', weight: 1, opacity: H.opacity, fill: true, fillOpacity: 0 }, onEachFeature: each }));
+    if (col.length) MM.addToolLayer('hvcol', L.geoJSON({ type: 'FeatureCollection', features: col }, { renderer: MM.canvas, style: function (f) { return { color: '#000000', weight: 1, opacity: H.opacity, fillColor: MM.rampColor(slopeOf(f), PAL, H.colorMin, H.colorMax), fillOpacity: H.opacity }; }, onEachFeature: each }));
     if (col.length) MM.legendBlock(null, PAL, H.colorMin, H.colorMax, ['Shrinking', 'Growing'], 'Pool growth rate (Landsat MNDWI slope/year)'); else MM.mapLegend(null);
+    if (H.all.length) MM.mapOpacity([{ value: H.opacity, onInput: setOpacity }], 'Layer Transparency'); else MM.mapOpacity(null);
     drawSelected(); drawLabels();
   }
   function findPool(pid) { for (var i = 0; i < H.all.length; i++) if (H.all[i].properties.pid === pid) return H.all[i]; return null; }
