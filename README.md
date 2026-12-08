@@ -8,7 +8,8 @@ d3f5c56) and stripped down. The two sites are separate repos; changes are not sh
 
 ## State (2026-12-08): landing page, map and the Hydrology Viewer (pools)
 
-- index.html: header (NECASC logo, place search), welcome pop-up, side panel, Leaflet map centred over New England.
+- index.html: header (banner assets/MarshViewerBanner.png with the UMass Amherst, Massachusetts Geological Survey, MassMarsh
+  and NE CASC logos; place search), welcome pop-up, side panel, Leaflet map centred over New England.
 - theme.css: the theme colours, sampled from the NECASC logo. Every themed rule in index.html, pool-viewer.css and
   massmarsh/portal.css reads these variables; change the colours here only.
 - massmarsh/core.js: the shared core of the MassMarsh portal (map, panel UI helpers, selection step, charts, uploads). MarshViewer

@@ -17,12 +17,9 @@
     /* header laid out like massmarshviewer.com: 70 px, #fafafa, 50 px logo, 400 x 38 white rounded search box */
     .mm-header { background: #fafafa; border-bottom: 1px solid #e0e0e0; height: 70px; position: sticky; top: 0; z-index: 1200; box-sizing: border-box; }
     .mm-header-inner { height: 100%; display: flex; align-items: center; padding: 0 16px; box-sizing: border-box; }
-    /* NECASC logo mark with the centre name set beside it, as in the header of necasc.umass.edu */
-    .mm-banner { flex: 0 1 auto; min-width: 0; overflow: hidden; display: flex; align-items: center; text-decoration: none; padding-right: 20px; }
-    .mm-banner img { height: 50px; width: 50px; display: block; flex: 0 0 auto; }
-    .mm-banner-text { display: flex; flex-direction: column; margin-left: 10px; min-width: 0; white-space: nowrap; font-family: "Open Sans", Roboto, Arial, sans-serif; line-height: 1.15; }
-    .mm-banner-name { font-size: 22px; color: #000; }
-    .mm-banner-sub { font-size: 11px; color: var(--mv-blue-dark); }
+    /* banner image (UMass Amherst, Massachusetts Geological Survey, MassMarsh, NE CASC), laid out as the massmarshviewer.com banner */
+    .mm-banner { flex: 0 1 auto; min-width: 0; overflow: hidden; }
+    .mm-banner img { height: 50px; width: auto; display: block; padding-right: 20px; box-sizing: content-box; mix-blend-mode: multiply; object-fit: contain; object-position: left center; }   /* multiply: the white background takes the header colour; contain: never stretched when a narrow screen squeezes it */
     .mm-search { position: relative; display: flex; align-items: center; flex: 0 1 400px; min-width: 120px; height: 38px; background: #fff; border: 0; border-radius: 8px; padding: 0; margin: 0; color: rgba(0,0,0,0.87); box-sizing: border-box; }
     .mm-search-icon { flex: 0 0 auto; width: 20px; height: 20px; margin: 0 14px; color: rgba(0,0,0,0.87); }
     .mm-search-input { flex: 1 1 auto; min-width: 0; height: 35px; border: 0; outline: none; background: #fff; border-radius: 8px; font: 14px Arial, sans-serif; color: #000; padding: 1px 2px; margin: 0; }
@@ -32,7 +29,7 @@
     .mm-header-right { margin-left: auto; display: flex; align-items: center; gap: 14px; font-size: 13px; color: #334155; white-space: nowrap; padding-left: 16px; }
     .mm-header-right a { color: #334155; text-decoration: none; } .mm-header-right a:hover { color: var(--mv-blue); text-decoration: underline; }
     .mm-beta { background: var(--mv-green-dark); color: #fff; border-radius: 4px; padding: 2px 8px; font-weight: 600; letter-spacing: 0.04em; font-size: 12px; }
-    @media (max-width: 700px) { .mm-header { height: 56px; } .mm-banner { padding-right: 10px; } .mm-banner img { height: 36px; width: 36px; } .mm-banner-name { font-size: 16px; } .mm-banner-sub { display: none; } .mm-search { height: 34px; } .mm-search-icon { margin: 0 8px; } .mm-header-right { font-size: 12px; gap: 8px; padding-left: 8px; } }
+    @media (max-width: 700px) { .mm-header { height: 56px; } .mm-banner img { height: 36px; padding-right: 10px; } .mm-search { height: 34px; } .mm-search-icon { margin: 0 8px; } .mm-header-right { font-size: 12px; gap: 8px; padding-left: 8px; } }
   </style>
   <style>
     /* Welcome pop-up */
@@ -67,7 +64,7 @@
   </div>
   <header class="site-header mm-header" id="site-header">
     <div class="mm-header-inner">
-      <a href="./" rel="home" class="mm-banner" title="MarshViewer Remote Sensing Portal home"><img src="assets/necasc-logo.svg" alt="" width="50" height="50"><span class="mm-banner-text"><span class="mm-banner-name">NE CASC</span><span class="mm-banner-sub">Northeast Climate Adaptation Science Center</span></span></a>
+      <a href="./" rel="home" class="mm-banner" title="MarshViewer Remote Sensing Portal home"><img src="assets/MarshViewerBanner.png?v=20261208f" alt="University of Massachusetts Amherst, Massachusetts Geological Survey, MassMarsh, Northeast Climate Adaptation Science Center" width="400" height="50"></a>
       <form class="mm-search" role="search" onsubmit="return false"><svg class="mm-search-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" fill="currentColor"/></svg><input id="mm-search-input" class="mm-search-input" type="search" placeholder="Search places" aria-label="Search places" autocomplete="off"></form>
       <div class="mm-header-right"></div>
     </div>
