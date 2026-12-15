@@ -1,9 +1,10 @@
 /* Hydrology Viewer (MarshViewer): baseline statistics on the mapped marsh hydrology features of a selected assessment area.
  *
  * Step 1 is the shared assessment-area selection of the core (marsh units of the New England states, or a drawn shape).
- * Step 2 lists the feature types as drop-downs: Pools (built), Channels and Ditches (not built yet). Each has a check box
- * beside its name that puts the layer on the map or takes it off, independently of the drop-down: the triangle only opens
- * the statistics. Opening the statistics for the first time also turns the layer on, unless the reader already set the box.
+ * Step 2 lists the feature types as drop-downs: Pools, Channels, Ditches. Each has a check box beside its name that puts the
+ * layer on the map or takes it off, independently of the drop-down: the triangle only opens the statistics. Opening the
+ * statistics for the first time also turns the layer on, unless the reader already set the box. A fourth drop-down, All
+ * Hydrology Features, appears while all three boxes are ticked.
  *
  * Pools: every pool of the flagship inventory (data/pools/<ST>.geojson, scripts/build_hydrology_data.py) that intersects a
  * selected marsh unit (property u of a pool = the unit ids it touches), drawn and coloured by its stored Landsat MNDWI slope as
@@ -11,6 +12,17 @@
  * cumulative distribution of pool sizes and a histogram of growth rates. Min Pool / Max Pool limit those two plots (and the
  * polygon download) to a size range; the map and the Priority List always show every pool of the area (William, 2026-12-08).
  * The Priority List is the n largest or the n fastest-growing pools over 900 m2, labelled on the map, removable one by one.
+ * Connected pools (property c = 1: within 1 m of a mapped channel or ditch) are counted under the pool total and have their own
+ * check box, on by default; unticked, they leave the map, the statistics and the Priority List (William, 2026-12-15).
+ *
+ * Channels and ditches (William, 2026-12-15): the five-state hydrology layer cut to the marsh units, one shape per unit and
+ * type (data/hydro/chunks/<cell>.json, compact; data/hydro/unit_stats.json holds the areas and ditch lengths per unit;
+ * scripts/build_hydrology_features.py). Flat colours, no MNDWI trajectory yet. Channels: total area, percent of the
+ * assessment area (the selected marsh units) covered, and a Ranking List of the marsh units with the most channel area.
+ * Ditches: total length and area, percent covered, and a Ranking List by total ditch length or by percent of the unit
+ * occupied by ditches. All Hydrology Features: the same for pools, channels and ditches together. Percent rankings list
+ * marsh units larger than PCT_MIN_UNIT_M2 only, so a sliver of a unit that is all channel does not head the list.
+ * A drawn assessment area uses the whole marsh units it touches for these statistics.
  */
 (function (MM) {
   'use strict';
@@ -19,9 +31,15 @@
   var GROWTH_MIN_AREA = 900;                 // By Growth Rate lists pools larger than this (m2): one Landsat pixel is 900 m2
   var DEFAULT_N = 10;                        // pools in the Priority List; half the pools available (rounded down) when fewer than 10
   var CYAN = '#00e5ff';
+  // Ditches are pink, not orange: orange is the shrinking end of the pool growth-rate colours
+  var FEAT = { c: { name: 'channels', one: 'channel', Name: 'Channels', color: '#ffde00', layer: 'hvfc' }, d: { name: 'ditches', one: 'ditch', Name: 'Ditches', color: '#ff3d9a', layer: 'hvfd' } };
+  var PCT_MIN_UNIT_M2 = 10000;               // percent rankings list marsh units larger than this (1 ha)
+  var STATS = null, CHUNKS = {};             // unit_stats.json and the decoded chunk files, kept for the session
   var REQ = 0;                               // bumped whenever the tool is cleared: a pool load that answers later is dropped
   var H = fresh();
-  function fresh() { return { all: null, subset: [], min: null, max: null, colorMin: -DEFAULT_RANGE, colorMax: DEFAULT_RANGE, layerOn: false, layerTouched: false, opacity: 1, loading: null, statsOpen: false, prioOpen: false, mode: 'size', n: null, nUser: false, removed: {}, listed: [], selected: null, ui: {} }; }
+  function rankState(mode) { return { open: false, mode: mode, n: null, nUser: false, removed: {}, listed: [], ui: {} }; }
+  function featState(mode) { return { on: false, touched: false, open: false, opacity: 1, rank: rankState(mode) }; }
+  function fresh() { return { base: null, connOn: true, feat: { c: featState('area'), d: featState('len') }, comb: { open: false, rank: rankState('area') }, units: null, unitArea: 0, unitsLoading: null, shapes: null, shapesLoading: null, unitSel: null, all: null, subset: [], min: null, max: null, colorMin: -DEFAULT_RANGE, colorMax: DEFAULT_RANGE, layerOn: false, layerTouched: false, opacity: 1, loading: null, statsOpen: false, prioOpen: false, mode: 'size', n: null, nUser: false, removed: {}, listed: [], selected: null, ui: {} }; }
   function themeBlue() { try { return getComputedStyle(document.documentElement).getPropertyValue('--mv-blue').trim() || '#1270A6'; } catch (e) { return '#1270A6'; } }
 
   // ---------- formatting ----------
@@ -59,7 +77,7 @@
 
   // ---------- Step 2 ----------
   function clearTool() {
-    REQ++; map.closePopup(); MM.clearToolLayers(); MM.mapLegend(null); MM.mapOpacity(null);
+    REQ++; map.closePopup(); MM.clearToolLayers(); MM.mapLegend(null); MM.mapOpacity(null);   // STATS and CHUNKS stay: they do not depend on the selection
     ['cdf', 'hist'].forEach(function (k) { var c = H.ui[k]; if (c && c._chart) { c._chart.destroy(); c._chart = null; } });
     H = fresh();
   }
@@ -70,11 +88,18 @@
     add(el('div', 'pv-h', 'Hydrology layers'));
     add(el('div', 'pv-small', 'Tick the box beside a layer to show it on the map. Click the triangle to open its statistics.')).style.marginBottom = '8px';
     H.ui.poolsDisc = disclosure(MM.side, 'Pools', { build: buildPools,
-      check: { label: 'Show pools on the map', onChange: function (on) { H.layerTouched = true; setLayer(on); } },
-      open: function () { H.statsOpen = true; if (!H.layerTouched && !H.layerOn) { H.ui.poolsDisc.box.checked = true; setLayer(true); } else drawLabels(); },   // first look at the statistics: the layer comes on with them
+      check: { label: 'Show pools on the map', onChange: function (on) { H.layerTouched = true; setLayer(on); syncCombined(); } },
+      open: function () { H.statsOpen = true; if (!H.layerTouched && !H.layerOn) { H.ui.poolsDisc.box.checked = true; setLayer(true); syncCombined(); } else drawLabels(); },   // first look at the statistics: the layer comes on with them
       close: function () { H.statsOpen = false; drawLabels(); } });                                 // the Priority List labels go with the list
-    disclosure(MM.side, 'Channels', { check: { label: 'Show channels on the map', disabled: true, title: 'Channels are not available yet' }, build: function (b) { b.appendChild(el('div', 'pv-tool-pending', 'Under construction: channels are not available yet.')); } });
-    disclosure(MM.side, 'Ditches', { check: { label: 'Show ditches on the map', disabled: true, title: 'Ditches are not available yet' }, build: function (b) { b.appendChild(el('div', 'pv-tool-pending', 'Under construction: ditches are not available yet.')); } });
+    H.ui.disc = {};
+    ['c', 'd'].forEach(function (k) {
+      H.ui.disc[k] = disclosure(MM.side, FEAT[k].Name, { build: function (b) { buildFeat(k, b); },
+        check: { label: 'Show ' + FEAT[k].name + ' on the map', onChange: function (on) { H.feat[k].touched = true; setFeat(k, on); } },
+        open: function () { H.feat[k].open = true; if (!H.feat[k].touched && !H.feat[k].on) { H.ui.disc[k].box.checked = true; setFeat(k, true); } else drawUnitLabels(); },
+        close: function () { H.feat[k].open = false; drawUnitLabels(); } });
+    });
+    H.ui.combDisc = disclosure(MM.side, 'All Hydrology Features', { build: buildCombined, open: function () { H.comb.open = true; drawUnitLabels(); }, close: function () { H.comb.open = false; drawUnitLabels(); } });
+    H.ui.combDisc.wrap.style.display = 'none';              // shown while the three layer boxes are ticked
     MM.backButton(function () { MM.startTool('hydrology_viewer'); });
   }
 
@@ -95,26 +120,46 @@
     var req = REQ; headInfo('loading...');
     H.loading = MM.load('pools').then(function (pools) {
       if (req !== REQ) return false;
-      H.all = selectionPools(pools); H.subset = H.all.slice();
-      var slopes = H.all.map(slopeOf).filter(function (v) { return v !== null; });   // colour range: every pool of the selection
+      H.base = selectionPools(pools); H.all = shownPools(); H.subset = H.all.slice();
+      var slopes = H.base.map(slopeOf).filter(function (v) { return v !== null; });   // colour range: every pool of the selection
       var m = Math.max(Math.abs(MM.percentile(slopes, 0.02)), Math.abs(MM.percentile(slopes, 0.98))); if (!isFinite(m) || m === 0) m = DEFAULT_RANGE; H.colorMin = -m; H.colorMax = m;
-      headInfo(H.all.length ? '' : 'no pools in this area'); return true;
+      headInfo(H.base.length ? '' : 'no pools in this area'); return true;
     });
     H.loading.catch(function () { if (req === REQ) { headInfo('could not load pools'); H.loading = null; } });
     return H.loading;
+  }
+  function isConnected(f) { return f.properties.c === 1; }
+  function shownPools() { return H.connOn ? H.base.slice() : H.base.filter(function (f) { return !isConnected(f); }); }
+  function setConnected(on) {                                 // the Connected pools box: off takes them out of the map, the statistics and the Priority List
+    H.connOn = on; if (!H.base) return;
+    H.all = shownPools();
+    if (H.selected !== null && !findPool(H.selected)) { H.selected = null; map.closePopup(); }
+    if (H.layerOn) drawPools();
+    if (H.ui.cdf) applySubset();
+    refreshPriority(); refreshCombined();
+  }
+  function connLine() {
+    var ui = H.ui; if (!ui.connLine || !H.base) return; var n = H.base.filter(isConnected).length;
+    setStatus(ui.connLine, n.toLocaleString('en-US') + ' pool' + (n === 1 ? '' : 's') + ' connected to the tidal network' + (H.connOn ? '' : ' (left out)'), H.connOn ? 'green' : '#888');
   }
   function setLayer(on) {                                     // the Pools check box: the layer on the map, with or without the statistics open
     H.layerOn = on; if (!on) { hidePools(); return; }
     ensurePools().then(function (ok) { if (ok && H.layerOn) drawPools(); }).catch(function () {});
   }
   function buildPools(body) {
-    var ui = H.ui; ui.status = el('div'); body.appendChild(ui.status); setStatus(ui.status, 'Loading pools...', '#888', true);
+    var ui = H.ui;
+    var crow = el('div', 'hv-row'); ui.conn = el('input', 'hv-disc-check'); ui.conn.type = 'checkbox'; ui.conn.id = 'hv-conn'; ui.conn.checked = H.connOn; ui.conn.disabled = true;
+    var clab = el('label', 'hv-lab', 'Connected pools'); clab.htmlFor = 'hv-conn'; crow.title = 'Pools within 1 m of a mapped channel or ditch. Untick to leave them out of the map, the statistics and the Priority List.';
+    crow.appendChild(ui.conn); crow.appendChild(clab); body.appendChild(crow);
+    ui.conn.addEventListener('change', function () { setConnected(ui.conn.checked); });
+    ui.status = el('div'); body.appendChild(ui.status); setStatus(ui.status, 'Loading pools...', '#888', true);
+    ui.connLine = el('div'); ui.connLine.title = crow.title; body.appendChild(ui.connLine);
     ui.content = el('div'); ui.content.style.display = 'none'; body.appendChild(ui.content);
     var req = REQ;
     ensurePools().then(function (ok) {
       if (!ok || req !== REQ) return;
-      if (!H.all.length) { setStatus(ui.status, 'No pools found in this area.', '#c00'); return; }
-      buildPoolsContent(); applySubset();
+      if (!H.base.length) { setStatus(ui.status, 'No pools found in this area.', '#c00'); return; }
+      ui.conn.disabled = false; buildPoolsContent(); applySubset();
     }).catch(function (e) { if (req === REQ) setStatus(ui.status, 'Error loading pools: ' + (e && e.message || e), '#c00'); });
   }
   function buildPoolsContent() {
@@ -149,12 +194,30 @@
     H.subset = H.all.filter(function (f) { var a = f.properties.a; return (lo === null || a >= lo) && (hi === null || a <= hi); });
     var N = H.all.length, n = H.subset.length;
     setStatus(ui.status, N.toLocaleString('en-US') + ' pool' + (N === 1 ? '' : 's') + ' in the assessment area' + (rangeWords() ? ', ' + n.toLocaleString('en-US') + ' in the plotted size range' : ''), 'green');
-    subsetNote(); ui.dlNote.textContent = '';
+    connLine(); subsetNote(); ui.dlNote.textContent = '';
     drawCharts();                                             // only the plots follow the size range
   }
 
   // ---------- map ----------
-  function hidePools() { ['hvgrey', 'hvcol', 'hvsel', 'hvlabels'].forEach(MM.removeToolLayer); MM.mapLegend(null); MM.mapOpacity(null); map.closePopup(); }
+  function hidePools() { ['hvgrey', 'hvcol', 'hvsel', 'hvlabels'].forEach(MM.removeToolLayer); mapChrome(); map.closePopup(); }
+  // Legend (lower left) and transparency sliders (bottom centre) for whichever of the three layers are on the map
+  function mapChrome() {
+    var box = el('div'), any = false, rows = [];
+    var poolsOn = H.layerOn && H.all && H.all.length;
+    if (poolsOn && H.all.some(function (f) { return slopeOf(f) !== null; })) {
+      any = true; box.appendChild(el('div', 'pv-h', 'Pool growth rate (Landsat MNDWI slope/year)'));
+      var bar = el('div', 'pv-legend-bar'); bar.style.background = 'linear-gradient(to right, ' + PAL.join(', ') + ')'; box.appendChild(bar);
+      var l = el('div', 'pv-legend-labels'); l.appendChild(el('span', '', H.colorMin.toFixed(4) + ' (Shrinking)')); l.appendChild(el('span', '', '0')); l.appendChild(el('span', '', H.colorMax.toFixed(4) + ' (Growing)')); box.appendChild(l);
+    }
+    if (poolsOn) rows.push({ label: 'Pools', value: H.opacity, onInput: setOpacity });
+    ['c', 'd'].forEach(function (k) {
+      if (!H.feat[k].on || !H.shapes || !H.shapes[k].length) return;
+      any = true; var r = el('div', 'hv-leg-row'), sw = el('span', 'hv-swatch'); sw.style.background = FEAT[k].color; r.appendChild(sw); r.appendChild(el('span', '', FEAT[k].Name)); box.appendChild(r);
+      rows.push({ label: FEAT[k].Name, value: H.feat[k].opacity, onInput: function (v) { setFeatOpacity(k, v); } });
+    });
+    MM.mapLegend(any ? box : null);
+    MM.mapOpacity(rows.length ? rows : null, 'Layer Transparency');
+  }
   // Layer transparency: the slider at the bottom of the map, as in the MassMarsh Pool Viewer (0 = invisible, 1 = opaque). The value is
   // kept while the layer is switched off and on; the selected pool's cyan outline and the list labels stay fully visible.
   function setOpacity(v) {
@@ -167,9 +230,7 @@
     function each(f, lyr) { lyr.on('click', function (e) { L.DomEvent.stop(e); poolClicked(f, e.latlng); }); }
     if (grey.length) MM.addToolLayer('hvgrey', L.geoJSON({ type: 'FeatureCollection', features: grey }, { renderer: MM.canvas, style: { color: '#888888', weight: 1, opacity: H.opacity, fill: true, fillOpacity: 0 }, onEachFeature: each }));
     if (col.length) MM.addToolLayer('hvcol', L.geoJSON({ type: 'FeatureCollection', features: col }, { renderer: MM.canvas, style: function (f) { return { color: '#000000', weight: 1, opacity: H.opacity, fillColor: MM.rampColor(slopeOf(f), PAL, H.colorMin, H.colorMax), fillOpacity: H.opacity }; }, onEachFeature: each }));
-    if (col.length) MM.legendBlock(null, PAL, H.colorMin, H.colorMax, ['Shrinking', 'Growing'], 'Pool growth rate (Landsat MNDWI slope/year)'); else MM.mapLegend(null);
-    if (H.all.length) MM.mapOpacity([{ value: H.opacity, onInput: setOpacity }], 'Layer Transparency'); else MM.mapOpacity(null);
-    drawSelected(); drawLabels();
+    mapChrome(); drawSelected(); drawLabels();
   }
   function findPool(pid) { for (var i = 0; i < H.all.length; i++) if (H.all[i].properties.pid === pid) return H.all[i]; return null; }
   function drawSelected() {                                   // the selected pool: cyan outline
@@ -190,6 +251,7 @@
     var sl = slopeOf(f);
     d.appendChild(el('div', '', 'MNDWI growth rate: ' + (sl === null ? 'not available (fewer than 14 summer Landsat scenes)' : fmtSlope(sl) + ' per year')));
     d.appendChild(el('div', '', 'Size: ' + fmtArea(p.a)));
+    d.appendChild(el('div', '', 'Connected to the tidal network: ' + (isConnected(f) ? 'yes' : 'no')));
     return d;
   }
   function poolClicked(f, latlng) { selectPool(f, false); markRow(); L.popup({ className: 'pv-site-popup', maxWidth: 280 }).setLatLng(latlng).setContent(popupNode(f)).openOn(map); }
@@ -200,6 +262,215 @@
     var b = MM.featureBbox(f), z = map.getZoom(); var px = map.project([b[3], b[2]], z).distanceTo(map.project([b[1], b[0]], z));
     if (px < 40 && z < 17) z += 1;
     map.setView([(b[1] + b[3]) / 2, (b[0] + b[2]) / 2], z, { animate: true });
+  }
+
+  // ---------- marsh units of the selection with their hydrology statistics ----------
+  function fmtBig(a) { return a >= 1e4 ? (a / 1e4).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ha (' + Math.round(a).toLocaleString('en-US') + ' m²)' : Math.round(a).toLocaleString('en-US') + ' m²'; }
+  function fmtShort(a) { return a >= 1e4 ? (a / 1e4).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ha' : Math.round(a).toLocaleString('en-US') + ' m²'; }
+  function fmtLen(m) { return m >= 1000 ? (m / 1000).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' km' : Math.round(m).toLocaleString('en-US') + ' m'; }
+  function fmtPct(x) { if (!isFinite(x)) return 'n/a'; var p = x * 100; return (p > 0 && p < 0.01 ? '< 0.01' : p.toFixed(p < 10 ? 2 : 1)) + ' %'; }
+  function share(part, whole) { return whole > 0 ? part / whole : NaN; }
+  function loadStats() { if (!STATS) STATS = MM.getJSON(MM.DATA.base + 'hydro/unit_stats.json').catch(function (e) { STATS = null; throw e; }); return STATS; }
+  function decodeChunk(d) {                                   // compact chunk file to GeoJSON features (scripts/build_hydrology_features.py describes the form)
+    return d.f.map(function (r) {
+      var polys = r[4].map(function (rings) { return rings.map(function (flat) {
+        var x = d.o[0], y = d.o[1], out = []; for (var i = 0; i < flat.length; i += 2) { x += flat[i]; y += flat[i + 1]; out.push([x / 1e6, y / 1e6]); }
+        out.push(out[0]); return out; }); });
+      return { type: 'Feature', properties: { k: r[0], u: r[1], a: r[2], l: r[3] }, geometry: { type: 'MultiPolygon', coordinates: polys } };
+    });
+  }
+  function loadChunk(id) { if (!CHUNKS[id]) CHUNKS[id] = MM.getJSON(MM.DATA.base + 'hydro/chunks/' + id + '.json').then(decodeChunk).catch(function (e) { delete CHUNKS[id]; throw e; }); return CHUNKS[id]; }
+  function ensureUnits() {                                    // H.units: one row per selected marsh unit
+    if (H.unitsLoading) return H.unitsLoading;
+    var req = REQ;
+    H.unitsLoading = Promise.all([MM.load('units'), loadStats()]).then(function (r) {
+      if (req !== REQ) return false;
+      var ids = (S.selection && S.selection.unitIds) || [], st = r[1].units, total = 0;
+      H.units = ids.map(function (id) {
+        var f = r[0].byId[id]; if (!f) return null; var s = st[id] || [0, 0, 0, 0, 0, null], p = f.properties; total += p.a || 0;
+        return { uid: id, name: p.st + ' ' + p.fid, area: p.a || 0, pool: s[0], cpool: s[1], ch: s[2], di: s[3], dl: s[4], chunk: s[5], f: f };
+      }).filter(Boolean);
+      H.unitArea = total; return true;
+    });
+    H.unitsLoading.catch(function () { if (req === REQ) H.unitsLoading = null; });
+    return H.unitsLoading;
+  }
+  function ensureShapes() {                                   // H.shapes: the channel and ditch shapes of the selected units
+    if (H.shapesLoading) return H.shapesLoading;
+    var req = REQ;
+    H.shapesLoading = ensureUnits().then(function (ok) {
+      if (!ok) return false;
+      var want = {}, ids = {}; H.units.forEach(function (u) { ids[u.uid] = true; if (u.chunk) want[u.chunk] = true; });
+      return Promise.all(Object.keys(want).map(loadChunk)).then(function (lists) {
+        if (req !== REQ) return false;
+        var sh = { c: [], d: [] }; lists.forEach(function (fs) { fs.forEach(function (f) { if (ids[f.properties.u]) sh[f.properties.k].push(f); }); });
+        H.shapes = sh; return true;
+      });
+    });
+    H.shapesLoading.catch(function () { if (req === REQ) H.shapesLoading = null; });
+    return H.shapesLoading;
+  }
+  function unitRow(uid) { if (!H.units) return null; for (var i = 0; i < H.units.length; i++) if (H.units[i].uid === uid) return H.units[i]; return null; }
+  function sumOf(key) { var t = 0; (H.units || []).forEach(function (u) { t += u[key]; }); return t; }
+  function hydroArea(u) { return u.pool + (H.connOn ? u.cpool : 0) + u.ch + u.di; }   // pools, channels and ditches inside the unit
+
+  // ---------- channel and ditch layers on the map ----------
+  function featInfo(k, text) { var d = H.ui.disc && H.ui.disc[k]; if (d && d.info) d.info.textContent = text || ''; }
+  function setFeat(k, on) {                                   // the Channels / Ditches check box
+    var st = H.feat[k]; st.on = on; syncCombined();
+    if (!on) { MM.removeToolLayer(FEAT[k].layer); mapChrome(); map.closePopup(); return; }
+    var req = REQ; featInfo(k, 'loading...');
+    ensureShapes().then(function (ok) {
+      if (!ok || req !== REQ) return;
+      featInfo(k, !H.units.length ? 'no marsh units in this area' : H.shapes[k].length ? '' : 'no ' + FEAT[k].name + ' in this area');
+      if (H.feat[k].on) drawFeat(k);
+    }).catch(function () { if (req === REQ) featInfo(k, 'could not load ' + FEAT[k].name); });
+  }
+  function featStyle(k) { var o = H.feat[k].opacity; return { color: FEAT[k].color, weight: 1, opacity: o, fillColor: FEAT[k].color, fillOpacity: o }; }
+  function setFeatOpacity(k, v) { H.feat[k].opacity = v; var l = MM.layers.tool[FEAT[k].layer]; if (l) l.setStyle(featStyle(k)); }
+  function drawFeat(k) {
+    MM.removeToolLayer(FEAT[k].layer);
+    if (H.shapes[k].length) {
+      var lyr = L.geoJSON({ type: 'FeatureCollection', features: H.shapes[k] }, { renderer: MM.canvas, style: featStyle(k),
+        onEachFeature: function (f, l) { l.on('click', function (e) { L.DomEvent.stop(e); featClicked(k, f, e.latlng); }); } });
+      MM.addToolLayer(FEAT[k].layer, lyr);
+      if (lyr.bringToBack) lyr.bringToBack();                 // pools stay on top of the channels and ditches
+      if (k === 'd' && MM.layers.tool.hvfc && MM.layers.tool.hvfc.bringToBack) MM.layers.tool.hvfc.bringToBack();   // ditches above channels
+    }
+    mapChrome();
+  }
+  function featClicked(k, f, latlng) {
+    var u = unitRow(f.properties.u), d = el('div', 'hv-pop'); if (!u) return;
+    d.appendChild(el('div', 'hv-pop-h', FEAT[k].Name + ' in marsh unit ' + u.name));
+    if (k === 'd') d.appendChild(el('div', '', 'Length: ' + fmtLen(u.dl)));
+    var a = k === 'c' ? u.ch : u.di;
+    d.appendChild(el('div', '', 'Area: ' + fmtBig(a) + ', ' + fmtPct(share(a, u.area)) + ' of the unit'));
+    selectUnit(u, false);
+    L.popup({ className: 'pv-site-popup', maxWidth: 300 }).setLatLng(latlng).setContent(d).openOn(map);
+  }
+
+  // ---------- selected marsh unit and the labels of the ranked units ----------
+  function selectUnit(u, centre) {
+    H.unitSel = u.uid; MM.removeToolLayer('hvunit');
+    MM.addToolLayer('hvunit', L.geoJSON(u.f, { renderer: MM.canvas, interactive: false, style: { color: CYAN, weight: 3, opacity: 1, fill: false, lineJoin: 'round' } }));
+    markUnitRows();
+    if (centre) { var b = MM.featureBbox(u.f); map.fitBounds([[b[1], b[0]], [b[3], b[2]]], { maxZoom: 17, padding: [40, 40], animate: true }); }
+  }
+  function openRanks() {                                      // the ranking lists whose labels belong on the map now
+    var out = [];
+    ['c', 'd'].forEach(function (k) { var st = H.feat[k]; if (st.open && st.rank.open) out.push(st.rank); });
+    if (H.comb.open && H.comb.rank.open && combinedShown()) out.push(H.comb.rank);
+    return out;
+  }
+  function drawUnitLabels() {
+    MM.removeToolLayer('hvulabels'); var seen = {}, g = L.layerGroup(), n = 0;
+    openRanks().forEach(function (rk) { rk.listed.forEach(function (u) {
+      if (seen[u.uid]) return; seen[u.uid] = true; n++;
+      var b = MM.featureBbox(u.f); var m = L.marker([b[3], (b[0] + b[2]) / 2], { icon: L.divIcon({ className: 'hv-pool-label', html: '<span>' + u.name + '</span>', iconSize: [0, 0] }), keyboard: false, title: 'Marsh unit ' + u.name });
+      m.on('click', function () { selectUnit(u, false); }); g.addLayer(m);
+    }); });
+    if (n) MM.addToolLayer('hvulabels', g);
+    if (H.unitSel !== null && !n && !map._popup) { MM.removeToolLayer('hvunit'); H.unitSel = null; }   // nothing listed and no pop-up: the outline goes too
+  }
+  function markUnitRows() { var rows = document.querySelectorAll('.hv-item[data-uid]'); for (var i = 0; i < rows.length; i++) rows[i].classList.toggle('selected', H.unitSel !== null && rows[i].getAttribute('data-uid') === String(H.unitSel)); }
+
+  // ---------- Ranking List of marsh units (channels, ditches, all features) ----------
+  // cfg: { rank (state), modes [[label, key]], metric(u, mode), eligible(u, mode), heads [2 column titles], cells(u) -> [2 texts], what(mode) (words after "The n marsh units with ") }
+  function rankingSection(parent, cfg) {
+    var rk = cfg.rank, ui = rk.ui = {};
+    disclosure(parent, 'Ranking List', { build: build, open: function () { rk.open = true; refresh(); }, close: function () { rk.open = false; drawUnitLabels(); } });
+    function build(body) {
+      var row = el('div', 'hv-row');
+      if (cfg.modes.length > 1) { ui.mode = MM.select(cfg.modes, rk.mode, '150px'); ui.mode.setAttribute('aria-label', 'Ranking order'); row.appendChild(ui.mode); ui.mode.addEventListener('change', function () { rk.mode = ui.mode.value; rk.nUser = false; refresh(); }); }
+      ui.n = el('input', 'hv-num'); ui.n.type = 'number'; ui.n.min = 1; ui.n.step = 1; ui.n.setAttribute('aria-label', 'Number of marsh units listed'); ui.n.title = 'Number of marsh units listed'; row.appendChild(ui.n);
+      row.appendChild(el('span', 'hv-lab', 'marsh units')); body.appendChild(row);
+      ui.note = el('div', 'pv-note'); body.appendChild(ui.note);
+      ui.list = el('div', 'hv-list'); body.appendChild(ui.list);
+      ui.restore = button('Restore removed units', function () { rk.removed = {}; refresh(); }, 'small'); ui.restore.style.display = 'none'; body.appendChild(ui.restore);
+      function readN() { var v = parseInt(ui.n.value, 10); if (!isFinite(v) || v < 1) v = 1; rk.n = v; rk.nUser = true; refresh(); }
+      ui.n.addEventListener('change', readN); ui.n.addEventListener('keydown', function (e) { if (e.key === 'Enter') readN(); });
+    }
+    function refresh() {
+      if (!ui.list) return;
+      var elig = (H.units || []).filter(function (u) { return !rk.removed[u.uid] && cfg.metric(u, rk.mode) > 0 && cfg.eligible(u, rk.mode); });
+      elig.sort(function (a, b) { return cfg.metric(b, rk.mode) - cfg.metric(a, rk.mode) || b.area - a.area; });
+      var avail = elig.length, n = rk.nUser ? rk.n : (avail >= DEFAULT_N ? DEFAULT_N : Math.floor(avail / 2));
+      if (avail >= 1 && n < 1) n = 1; if (n > avail) n = avail;
+      rk.n = n; ui.n.value = avail ? n : ''; ui.n.max = Math.max(1, avail); ui.n.disabled = !avail; rk.listed = elig.slice(0, n);
+      var removed = Object.keys(rk.removed).length; ui.restore.style.display = removed ? '' : 'none'; ui.restore.textContent = 'Restore removed units (' + removed + ')';
+      ui.note.style.color = '#666';
+      ui.note.textContent = !avail ? 'No marsh units to rank.' : 'The ' + n + ' marsh unit' + (n === 1 ? '' : 's') + ' with ' + cfg.what(rk.mode) + ', of ' + avail.toLocaleString('en-US') + '. Click a unit to centre the map on it; × removes it and brings in the next one.';
+      ui.list.innerHTML = '';
+      if (rk.listed.length) { var hd = el('div', 'hv-item hv-item-head'); ['', 'Marsh unit', cfg.heads[0], cfg.heads[1], ''].forEach(function (t) { hd.appendChild(el('span', '', t)); }); ui.list.appendChild(hd); }
+      rk.listed.forEach(function (u, i) {
+        var r = el('div', 'hv-item'); r.tabIndex = 0; r.setAttribute('role', 'button'); r.setAttribute('data-uid', String(u.uid)); var c = cfg.cells(u);
+        r.appendChild(el('span', 'hv-rank', (i + 1) + '.')); r.appendChild(el('span', 'hv-id', u.name)); r.appendChild(el('span', 'hv-gr', c[0])); r.appendChild(el('span', 'hv-size', c[1]));
+        var x = el('button', 'x', '×'); x.type = 'button'; x.title = 'Remove marsh unit ' + u.name + ' from the list'; x.setAttribute('aria-label', x.title);
+        x.addEventListener('click', function (e) { e.stopPropagation(); rk.removed[u.uid] = true; if (H.unitSel === u.uid) { H.unitSel = null; MM.removeToolLayer('hvunit'); map.closePopup(); } refresh(); });
+        r.appendChild(x);
+        function pick() { map.closePopup(); selectUnit(u, true); }
+        r.addEventListener('click', pick); r.addEventListener('keydown', function (e) { if (e.key === 'Enter') pick(); });
+        ui.list.appendChild(r);
+      });
+      markUnitRows(); drawUnitLabels();
+    }
+    rk.refresh = refresh;
+  }
+  function bigEnough(u, mode) { return mode !== 'pct' || u.area >= PCT_MIN_UNIT_M2; }
+  function pctWords() { return ' (units larger than ' + (PCT_MIN_UNIT_M2 / 1e4) + ' ha)'; }
+  function statLine(parent, label, value) { var d = el('div', 'hv-stat'); d.appendChild(el('span', 'hv-stat-l', label + ': ')); d.appendChild(el('b', '', value)); parent.appendChild(d); return d; }
+  function areaNote(parent) {
+    var n = H.units.length, s = S.selection;
+    parent.appendChild(el('div', 'pv-note', 'Assessment area: ' + n.toLocaleString('en-US') + ' marsh unit' + (n === 1 ? '' : 's') + ', ' + fmtShort(H.unitArea) + '. Only features inside marsh units are counted.' +
+      (s && s.clip ? ' A drawn area uses the whole marsh units it touches.' : '')));
+  }
+
+  // ---------- Channels and Ditches sections ----------
+  function buildFeat(k, body) {
+    var status = el('div'); body.appendChild(status); setStatus(status, 'Loading ' + FEAT[k].name + '...', '#888', true);
+    var req = REQ;
+    ensureUnits().then(function (ok) {
+      if (!ok || req !== REQ) return;
+      if (!H.units.length) { setStatus(status, 'No marsh units in this area: ' + FEAT[k].name + ' are mapped inside marsh units only.', '#c00'); return; }
+      var area = sumOf(k === 'c' ? 'ch' : 'di');
+      if (!(area > 0)) { setStatus(status, 'No ' + FEAT[k].name + ' mapped in this area.', '#c00'); return; }
+      status.style.display = 'none';
+      if (k === 'd') statLine(body, 'Total ditch length', fmtLen(sumOf('dl')));
+      statLine(body, 'Total ' + FEAT[k].one + ' area', fmtBig(area));
+      statLine(body, 'Area covered by ' + FEAT[k].name, fmtPct(share(area, H.unitArea)) + ' of the assessment area');
+      areaNote(body);
+      if (k === 'c') rankingSection(body, { rank: H.feat.c.rank, modes: [['By Channel Area', 'area']], metric: function (u) { return u.ch; }, eligible: function () { return true; },
+        heads: ['Channel area', '% of unit'], cells: function (u) { return [fmtShort(u.ch), fmtPct(share(u.ch, u.area))]; }, what: function () { return 'the most channel area'; } });
+      else rankingSection(body, { rank: H.feat.d.rank, modes: [['By Total Length', 'len'], ['By Percent Area', 'pct']], metric: function (u, m) { return m === 'pct' ? share(u.di, u.area) : u.dl; }, eligible: bigEnough,
+        heads: ['Ditch length', '% of unit'], cells: function (u) { return [fmtLen(u.dl), fmtPct(share(u.di, u.area))]; },
+        what: function (m) { return m === 'pct' ? 'the largest share of their area occupied by ditches' + pctWords() : 'the greatest total ditch length'; } });
+    }).catch(function (e) { if (req === REQ) setStatus(status, 'Error loading ' + FEAT[k].name + ': ' + (e && e.message || e), '#c00'); });
+  }
+
+  // ---------- All Hydrology Features: shown while the three layer boxes are ticked ----------
+  function combinedShown() { return H.layerOn && H.feat.c.on && H.feat.d.on; }
+  function syncCombined() { var d = H.ui.combDisc; if (!d) return; d.wrap.style.display = combinedShown() ? '' : 'none'; drawUnitLabels(); }
+  function buildCombined(body) {
+    var ui = H.ui; ui.combStatus = el('div'); body.appendChild(ui.combStatus); setStatus(ui.combStatus, 'Loading...', '#888', true);
+    ui.combStats = el('div'); body.appendChild(ui.combStats);
+    var req = REQ;
+    ensureUnits().then(function (ok) {
+      if (!ok || req !== REQ) return;
+      if (!H.units.length) { setStatus(ui.combStatus, 'No marsh units in this area.', '#c00'); return; }
+      ui.combStatus.style.display = 'none'; ui.combReady = true; refreshCombined();
+      rankingSection(body, { rank: H.comb.rank, modes: [['By Total Area', 'area'], ['By Percent Area', 'pct']], metric: function (u, m) { return m === 'pct' ? share(hydroArea(u), u.area) : hydroArea(u); }, eligible: bigEnough,
+        heads: ['Feature area', '% of unit'], cells: function (u) { return [fmtShort(hydroArea(u)), fmtPct(share(hydroArea(u), u.area))]; },
+        what: function (m) { return m === 'pct' ? 'the largest share of their area covered by hydrologic features' + pctWords() : 'the most area of hydrologic features'; } });
+    }).catch(function (e) { if (req === REQ) setStatus(ui.combStatus, 'Error loading the statistics: ' + (e && e.message || e), '#c00'); });
+  }
+  function refreshCombined() {                               // the totals follow the Connected pools box
+    var ui = H.ui; if (!ui.combReady || !H.units) return;
+    var c = ui.combStats; c.innerHTML = ''; var total = 0; H.units.forEach(function (u) { total += hydroArea(u); });
+    statLine(c, 'Total area of hydrologic features', fmtBig(total));
+    statLine(c, 'Area covered by hydrologic features', fmtPct(share(total, H.unitArea)) + ' of the assessment area');
+    c.appendChild(el('div', 'pv-note', 'Pools' + (H.connOn ? '' : ' (connected pools left out)') + ' ' + fmtShort(sumOf('pool') + (H.connOn ? sumOf('cpool') : 0)) + ', channels ' + fmtShort(sumOf('ch')) + ', ditches ' + fmtShort(sumOf('di')) + ', each counted inside the marsh units.'));
+    areaNote(c);
+    if (H.comb.rank.refresh) H.comb.rank.refresh();
   }
 
   // ---------- charts: drawn small in the panel, re-drawn near full-window size by the expand button (as the MassMarsh time series) ----------
@@ -243,8 +514,8 @@
           scales: { x: { type: 'logarithmic', title: { display: true, text: 'Pool area (m², log scale)', font: { size: 11 * fs } }, grid: { color: '#eee' }, ticks: { font: { size: 10 * fs }, callback: function (v) { var l = Math.log10(v); return Math.abs(l - Math.round(l)) < 1e-9 ? Number(v).toLocaleString('en-US') : ''; } } },
             y: { min: 0, max: 1, title: { display: true, text: 'Cumulative fraction of pools', font: { size: 11 * fs } }, grid: { color: '#eee' }, ticks: { font: { size: 10 * fs } } } } } };
     }, function () {
-      var rows = [['pool_id', 'state', 'area_m2', 'cumulative_fraction', 'landsat_mndwi_slope_per_year']];
-      pools.forEach(function (f, i) { var p = f.properties; rows.push([p.pid, p.st, p.a, +((i + 1) / n).toFixed(6), slopeOf(f) === null ? '' : p.sl]); }); return rows;
+      var rows = [['pool_id', 'state', 'area_m2', 'cumulative_fraction', 'landsat_mndwi_slope_per_year', 'connected_to_tidal_network']];
+      pools.forEach(function (f, i) { var p = f.properties; rows.push([p.pid, p.st, p.a, +((i + 1) / n).toFixed(6), slopeOf(f) === null ? '' : p.sl, isConnected(f) ? 1 : 0]); }); return rows;
     });
     // histogram of growth rates (stored Landsat MNDWI slope), binned as the MassMarsh histograms: zero is a bin edge
     var slopes = pools.map(slopeOf).filter(function (v) { return v !== null; }); var b = MM.histBins(slopes);
@@ -270,15 +541,15 @@
   function exportPools(kind) {
     var ui = H.ui, n = H.subset.length; if (!n) { ui.dlNote.textContent = 'No pools to download.'; ui.dlNote.style.color = '#c00'; return; }
     var base = 'MarshViewer_pools_' + n + (H.min !== null ? '_min' + H.min : '') + (H.max !== null ? '_max' + H.max : '');
-    var fields = ['pool_id', 'state', 'area_m2', 'slope_yr', 't_stat', 'signif', 'n_scenes'];   // 10 characters at most: shapefile field names
-    var fc = { type: 'FeatureCollection', features: H.subset.map(function (f) { var p = f.properties; return { type: 'Feature', properties: { pool_id: p.pid, state: p.st, area_m2: p.a, slope_yr: slopeOf(f), t_stat: p.t === undefined ? null : p.t, signif: p.sig === undefined ? null : p.sig, n_scenes: p.n === undefined ? null : p.n }, geometry: f.geometry }; }) };
+    var fields = ['pool_id', 'state', 'area_m2', 'slope_yr', 't_stat', 'signif', 'n_scenes', 'connected'];   // 10 characters at most: shapefile field names
+    var fc = { type: 'FeatureCollection', features: H.subset.map(function (f) { var p = f.properties; return { type: 'Feature', properties: { pool_id: p.pid, state: p.st, area_m2: p.a, slope_yr: slopeOf(f), t_stat: p.t === undefined ? null : p.t, signif: p.sig === undefined ? null : p.sig, n_scenes: p.n === undefined ? null : p.n, connected: isConnected(f) ? 1 : 0 }, geometry: f.geometry }; }) };
     try {
       if (kind === 'geojson') MM.downloadText(base + '.geojson', JSON.stringify(fc), 'application/geo+json');
       else if (kind === 'kml') MM.downloadText(base + '.kml', MM.toKML(fc.features, { name: 'MarshViewer pools', nameOf: function (f) { return 'Pool ' + f.properties.pool_id; },
         descOf: function (f) { var p = f.properties; return 'Size: ' + p.area_m2 + ' m2<br>MNDWI growth rate: ' + (p.slope_yr === null ? 'not available' : p.slope_yr + ' per year'); },
         colorOf: function (f, i) { return poolColor(H.subset[i]); } }), 'application/vnd.google-earth.kml+xml');
       else { var z = MM.shapefileZip(fc, base, fields); var a = document.createElement('a'); a.href = URL.createObjectURL(z.blob); a.download = base + '_shapefile.zip'; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000); }
-      ui.dlNote.style.color = '#555'; ui.dlNote.textContent = n.toLocaleString('en-US') + ' pool polygon' + (n === 1 ? '' : 's') + ' written (' + (kind === 'shp' ? 'zipped shapefile' : kind === 'kml' ? 'KML' : 'GeoJSON') + '). slope_yr is the Landsat MNDWI slope per year.';
+      ui.dlNote.style.color = '#555'; ui.dlNote.textContent = n.toLocaleString('en-US') + ' pool polygon' + (n === 1 ? '' : 's') + ' written (' + (kind === 'shp' ? 'zipped shapefile' : kind === 'kml' ? 'KML' : 'GeoJSON') + '). slope_yr is the Landsat MNDWI slope per year; connected = 1 for a pool within 1 m of a mapped channel or ditch.';
     } catch (e) { ui.dlNote.style.color = '#c00'; ui.dlNote.textContent = 'Download failed: ' + (e && e.message || e); }
   }
 

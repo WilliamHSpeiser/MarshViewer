@@ -17,7 +17,8 @@ Outputs (data/, served with the site):
   pools/<ST>.geojson   pools whose geographic state is ST, 1 m simplified, 6 decimals. Properties: pid (pool_idx, the row id of the
                        flagship inventory), st, a (area_m2), sl (Landsat MNDWI slope, MNDWI/yr, summer Jun-Aug scenes 1985-2026,
                        the Pool Viewer's default colouring), t, sig (0/1, |t| >= 2), n (summer scenes), u ([uid, ...]: the marsh
-                       units the pool polygon intersects, any state; empty when it touches none)
+                       units the pool polygon intersects, any state; empty when it touches none), c (1 = connected to the
+                       tidal network: within 1 m of a mapped channel or ditch in the hydrology layer of 2026-12-15, else 0)
   pools/index.json     {states: {ST: {file, n, bbox}}, generated}
   meta.json            provenance and counts
 
@@ -25,6 +26,8 @@ Sources:
   units   PoolPaper_Analyses_June2026/Results/all_marsh_units.gpkg (the conceptual marsh units assembled for the pool analysis)
   pools   PoolPaper_Analyses_June2026/FinalPoolShapes/ne_flagship_2of3_8state_bldgfiltered.gpkg (geometry, area_m2, state)
           PoolPaper_Analyses_June2026/Results/pool_state_geo_2026-10-20.csv (pool_idx per row)
+  connected  Channel_Work/output_polygons/November2026/Hydrology/hydrology_ME_NH_MA_RI_CT.gpkg (class 'connected pool'), joined on
+          location_id; the channel and ditch shapes and the per-unit statistics come from scripts/build_hydrology_features.py
   slopes  the per-state pool files of the MassMarsh Pool Viewer (enviroviewer-site/data/pool-viewer/pools/<ST>.geojson, built by
           build_pool_viewer_data.py from the same inventory), joined on pid, so the two sites colour a pool identically
   citations  the USGS metadata next to each state's unit shapefile (UMass_SaltMarsh/Data/GIS_Data/MarshUnits/CMU_<ST>/*.xml)
@@ -41,6 +44,7 @@ PP = '/home/williamcoast/Desktop/Projects/PoolPaper_Analyses_June2026'
 UNITS = f'{PP}/Results/all_marsh_units.gpkg'
 FLAGSHIP = f'{PP}/FinalPoolShapes/ne_flagship_2of3_8state_bldgfiltered.gpkg'
 STATE_GEO = f'{PP}/Results/pool_state_geo_2026-10-20.csv'
+HYDRO = '/home/williamcoast/Desktop/Projects/Channel_Work/output_polygons/November2026/Hydrology/hydrology_ME_NH_MA_RI_CT.gpkg'
 VIEWER_POOLS = '/home/williamcoast/GEE_Scripts/WebApps/enviroviewer-site/data/pool-viewer/pools/{st}.geojson'
 STATES = ['ME', 'NH', 'MA', 'CT']
 SKIPPED = {'RI': 'no conceptual marsh units available', 'VT': 'no salt marsh'}
@@ -157,7 +161,7 @@ def main():
 
     # ---------- pools ----------
     print('reading the pool inventory ...', flush=True)
-    fl = pyogrio.read_dataframe(FLAGSHIP, columns=['state', 'area_m2'])
+    fl = pyogrio.read_dataframe(FLAGSHIP, columns=['state', 'area_m2', 'location_id'])
     geo = pd.read_csv(STATE_GEO)
     assert len(fl) == len(geo), 'flagship file and state table differ in length'
     assert (fl.state.values == geo.state_geo.values).all(), 'the flagship file is not the relabelled (geographic state) version'
@@ -177,6 +181,13 @@ def main():
     assert len(p) == len(sl), f'pool counts differ: inventory {len(p)}, Pool Viewer files {len(sl)}'
     assert (p.state.values == p.st_v.values).all(), 'state mismatch between the inventory and the Pool Viewer files'
     assert np.allclose(p.area_m2.round(1).values, p.a_v.values, atol=0.051), 'area mismatch between the inventory and the Pool Viewer files'
+    # connected pools: the class of the same pool (location_id) in the five-state hydrology layer
+    hy = pyogrio.read_dataframe(HYDRO, columns=['class', 'pool_id'], read_geometry=False, where="class IN ('pool', 'connected pool')")
+    assert hy.pool_id.is_unique and p.location_id.is_unique
+    cls = p.location_id.map(hy.set_index('pool_id')['class'])
+    assert cls.notna().all(), f'{int(cls.isna().sum())} pools are missing from the hydrology layer'
+    p['c'] = (cls.values == 'connected pool').astype(int)
+    print(f'  connected pools: {int(p.c.sum()):,} of {len(p):,}', flush=True)
     pe = p.to_crs(EQ_AREA)
     bad = ~pe.geometry.is_valid
     if bad.any():
@@ -189,7 +200,7 @@ def main():
     orphan = int(sum(1 for us in p.u.values if us and not any(x in written for x in us)))
     print(f'  pools whose only marsh units were too small to draw (not selectable by unit): {orphan}', flush=True)
     pw = gpd.GeoDataFrame({'pid': p.pid.astype(int).values, 'st': p.state.values, 'a': p.area_m2.round(1).values,
-                           'sl': p.sl.values, 't': p.t.values, 'sig': p.sig.values, 'n': p.n.values, 'u': p.u.values},
+                           'sl': p.sl.values, 't': p.t.values, 'sig': p.sig.values, 'n': p.n.values, 'u': p.u.values, 'c': p.c.values},
                           geometry=simplified(pe, 1).values, crs=4326)
     for c in ('sig', 'n'): pw[c] = pw[c].astype('Int64').astype(object).where(pw[c].notna(), None)
     pindex = {'generated': now, 'pool_id': 'pid = pool_idx (flagship inventory row id)', 'simplify_m': 1, 'coordinate_decimals': 6, 'states': {}}
@@ -197,13 +208,14 @@ def main():
     for s in STATES:
         g = pw[pw.st == s]; n, dropped = dump_geojson(g, os.path.join(OUT, 'pools', f'{s}.geojson'), 6)
         b = g.total_bounds; pindex['states'][s] = {'file': f'{s}.geojson', 'n': n, 'bbox': [round(float(v), 5) for v in b]}
-        counts[s] = {'pools': n, 'pools_with_slope': int(g.sl.notna().sum()), 'pools_in_a_unit': int((g.u.str.len() > 0).sum()), 'units': uindex['states'][s]['n']}
+        counts[s] = {'pools': n, 'pools_with_slope': int(g.sl.notna().sum()), 'pools_in_a_unit': int((g.u.str.len() > 0).sum()), 'connected_pools': int(g.c.sum()), 'units': uindex['states'][s]['n']}
         print(f'  pools {s}: {n:,} written, {counts[s]["pools_with_slope"]:,} with a slope, {counts[s]["pools_in_a_unit"]:,} touching a marsh unit' + (f', {dropped} dropped after rounding' if dropped else ''), flush=True)
     json.dump(pindex, open(os.path.join(OUT, 'pools', 'index.json'), 'w'), indent=1)
 
     meta = {'generated': now, 'states': STATES, 'skipped': SKIPPED, 'counts': counts, 'pools_only_in_undrawn_units': orphan,
             'units_source': os.path.basename(UNITS), 'pools_source': os.path.basename(FLAGSHIP), 'pool_id_source': os.path.basename(STATE_GEO),
             'slopes_source': 'MassMarsh Pool Viewer per-state pool files (build_pool_viewer_data.py), property sl: least-squares slope of pool-mean Landsat MNDWI on June-August scenes, 1985-2026 (at least 14 scenes), MNDWI per year',
+            'connected_source': os.path.basename(HYDRO) + ": c = 1 where the pool is within 1 m of a mapped channel or ditch (class 'connected pool')",
             'pool_unit_link': 'u = ids of the marsh units (vegetated and unvegetated parts merged by FID_CMU) a pool polygon intersects (full-resolution shapes, EPSG:5070)'}
     json.dump(meta, open(os.path.join(OUT, 'meta.json'), 'w'), indent=1)
     print('done', flush=True)

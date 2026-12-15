@@ -6,7 +6,7 @@ northeastern United States, funded by the Northeast Climate Adaptation Science C
 The code was copied on 2026-12-08 from the MassMarsh Remote Sensing Portal (massmarshviewer.com, repo MassMarsh-Portal-Test, commit
 d3f5c56) and stripped down. The two sites are separate repos; changes are not shared automatically.
 
-## State (2026-12-08): landing page, map, the Hydrology Viewer (pools) and the UVVR Viewer
+## State (2026-12-15): landing page, map, the Hydrology Viewer (pools, channels, ditches) and the UVVR Viewer
 
 - index.html: header (banner assets/MarshViewerBanner.png with the UMass Amherst, Massachusetts Geological Survey, MassMarsh
   and NE CASC logos; place search), welcome pop-up, side panel, Leaflet map centred over New England.
@@ -21,13 +21,22 @@ d3f5c56) and stripped down. The two sites are separate repos; changes are not sh
   works from zoom 12, and shows the capture date at the map centre. data/wayback/waybackconfig.json is the saved fallback of
   Esri's live catalogue.
 - massmarsh/tool-hydrology.js: the Hydrology Viewer. Step 1 is the core's assessment-area selection (marsh units of ME, NH, MA
-  and CT, or a drawn shape). Step 2 has three drop-downs: Pools (built), Channels and Ditches (placeholders). Pools draws the
-  pools of the area coloured by their Landsat MNDWI slope, a cumulative distribution of pool sizes and a histogram of growth
-  rates, both limited by the Min Pool / Max Pool size range (as is the polygon download: GeoJSON, KML, shapefile), and the
-  Priority List (the n largest, or the n fastest-growing pools over 900 m2, labelled on the map). The map and the Priority
-  List always show every pool of the area. A check box beside each layer name shows or hides the layer on the map without
-  opening its statistics. While the pools are on the map, a Layer Transparency slider sits at the bottom of the map, as in
-  the MassMarsh Pool Viewer.
+  and CT, or a drawn shape). Step 2 has a drop-down per layer, each with a check box that shows or hides the layer on the map
+  without opening its statistics, a shared legend and one transparency slider per layer on the map.
+  - Pools: the pools of the area coloured by their Landsat MNDWI slope, a cumulative distribution of pool sizes and a histogram
+    of growth rates, both limited by the Min Pool / Max Pool size range (as is the polygon download: GeoJSON, KML, shapefile),
+    and the Priority List (the n largest, or the n fastest-growing pools over 900 m2, labelled on the map). The map and the
+    Priority List always show every pool of the area. Under the pool total, the number of pools connected to the tidal network
+    (within 1 m of a mapped channel or ditch); the Connected pools box above it, on by default, takes them out of the map,
+    the statistics and the Priority List when unticked.
+  - Channels (yellow): total area, percent of the assessment area covered, and a Ranking List of the marsh units with the most
+    channel area (click to centre the map, x to remove, labels on the map, as the Priority List).
+  - Ditches (pink; orange is taken by shrinking pools): total length and area, percent covered, and a Ranking List by total
+    ditch length or by percent of the unit occupied by ditches.
+  - All Hydrology Features: appears while the three boxes are ticked. Total area and percent of the assessment area covered by
+    pools, channels and ditches together, and a Ranking List by total area or by percent.
+  - Channels and ditches have no MNDWI trajectory yet. Their statistics count what lies inside the selected marsh units; a
+    drawn area uses the whole units it touches. Percent rankings list units larger than 1 ha.
 - massmarsh/tool-uvvr.js: the UVVR / Vegetated Fraction Viewer, the massmarshviewer.com module with a regional selection (marsh
   units or a drawn shape). Inspect shows yearly layers, Analyze a statistic over a year range with pixel, drawn-area and
   marsh-unit time series. The yearly rasters (Virginia to Maine, 1985-2022) are read from the MassMarsh web share,
@@ -47,6 +56,17 @@ d3f5c56) and stripped down. The two sites are separate repos; changes are not sh
 - data/pools/<ST>.geojson + index.json: the pools of those states from ne_flagship_2of3_8state_bldgfiltered.gpkg with the
   MassMarsh Pool Viewer's stored Landsat slopes and, per pool, the ids of the marsh units it touches (computed on the
   full-resolution shapes).
+- data/pools/<ST>.geojson also carry c (1 = connected to the tidal network), joined from the five-state hydrology layer
+  (Channel_Work/output_polygons/November2026/Hydrology/hydrology_ME_NH_MA_RI_CT.gpkg, built 2026-12-15; its README gives the
+  rules): 1,340 of the 28,123 pools.
+- data/hydro/ (49 MB, built by scripts/build_hydrology_features.py after build_hydrology_data.py, about 8 minutes): the
+  channels and ditches of the same hydrology layer cut to the marsh units. unit_stats.json holds, per unit, the area of
+  pools, connected pools, channels and ditches inside it and the ditch centre-line length; chunks/<cell>.json hold the
+  channel and ditch shapes of the units of one 0.05 degree cell in a compact integer form (574 files, the largest 1.8 MB;
+  the script header gives the format, decodeChunk in tool-hydrology.js reads it). Inside the marsh units: channels 3,765 ha
+  of the layer's 28,212 ha (the open estuaries lie outside the units), ditches 602 ha and 3,130 km. A few marsh units of
+  neighbouring states overlap at the borders, so features there are counted in both units (about 2 % of the New Hampshire
+  ditch length).
 - data/meta.json: sources and counts. The script header documents every field.
 - data/vegfrac_units/<ST>.json + index.json: yearly mean vegetated fraction per marsh unit, built by
   scripts/build_uvvr_unit_means.py from the exported rasters (run it after build_hydrology_data.py: the unit ids must match).
