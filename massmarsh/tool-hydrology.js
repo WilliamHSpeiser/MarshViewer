@@ -20,7 +20,8 @@
  * scripts/build_hydrology_features.py). Flat colours, no MNDWI trajectory yet. Channels: total area, percent of the
  * assessment area (the selected marsh units) covered, and a Ranking List of the marsh units with the most channel area.
  * Ditches: total length and area, percent covered, and a Ranking List by total ditch length or by percent of the unit
- * occupied by ditches. All Hydrology Features: the same for pools, channels and ditches together. Percent rankings list
+ * occupied by ditches. Selected Hydrology Features (William, 2026-12-16): shown while two or more of the Pools, Channels
+ * and Ditches boxes are ticked; the same statistics for the ticked layers together. Percent rankings list
  * marsh units larger than PCT_MIN_UNIT_M2 only, so a sliver of a unit that is all channel does not head the list.
  * A drawn assessment area uses the whole marsh units it touches for these statistics.
  */
@@ -98,8 +99,8 @@
         open: function () { H.feat[k].open = true; if (!H.feat[k].touched && !H.feat[k].on) { H.ui.disc[k].box.checked = true; setFeat(k, true); } else drawUnitLabels(); },
         close: function () { H.feat[k].open = false; drawUnitLabels(); } });
     });
-    H.ui.combDisc = disclosure(MM.side, 'All Hydrology Features', { build: buildCombined, open: function () { H.comb.open = true; drawUnitLabels(); }, close: function () { H.comb.open = false; drawUnitLabels(); } });
-    H.ui.combDisc.wrap.style.display = 'none';              // shown while the three layer boxes are ticked
+    H.ui.combDisc = disclosure(MM.side, 'Selected Hydrology Features', { build: buildCombined, open: function () { H.comb.open = true; drawUnitLabels(); }, close: function () { H.comb.open = false; drawUnitLabels(); } });
+    H.ui.combDisc.wrap.style.display = 'none';              // shown while two or more layer boxes are ticked
     MM.backButton(function () { MM.startTool('hydrology_viewer'); });
   }
 
@@ -312,7 +313,9 @@
   }
   function unitRow(uid) { if (!H.units) return null; for (var i = 0; i < H.units.length; i++) if (H.units[i].uid === uid) return H.units[i]; return null; }
   function sumOf(key) { var t = 0; (H.units || []).forEach(function (u) { t += u[key]; }); return t; }
-  function hydroArea(u) { return u.pool + (H.connOn ? u.cpool : 0) + u.ch + u.di; }   // pools, channels and ditches inside the unit
+  function hydroArea(u) {                                     // the ticked layers' features inside the unit
+    return (H.layerOn ? u.pool + (H.connOn ? u.cpool : 0) : 0) + (H.feat.c.on ? u.ch : 0) + (H.feat.d.on ? u.di : 0);
+  }
 
   // ---------- channel and ditch layers on the map ----------
   function featInfo(k, text) { var d = H.ui.disc && H.ui.disc[k]; if (d && d.info) d.info.textContent = text || ''; }
@@ -447,9 +450,9 @@
     }).catch(function (e) { if (req === REQ) setStatus(status, 'Error loading ' + FEAT[k].name + ': ' + (e && e.message || e), '#c00'); });
   }
 
-  // ---------- All Hydrology Features: shown while the three layer boxes are ticked ----------
-  function combinedShown() { return H.layerOn && H.feat.c.on && H.feat.d.on; }
-  function syncCombined() { var d = H.ui.combDisc; if (!d) return; d.wrap.style.display = combinedShown() ? '' : 'none'; drawUnitLabels(); }
+  // ---------- Selected Hydrology Features: shown while two or more layer boxes are ticked, sums those layers ----------
+  function combinedShown() { return (H.layerOn ? 1 : 0) + (H.feat.c.on ? 1 : 0) + (H.feat.d.on ? 1 : 0) >= 2; }
+  function syncCombined() { var d = H.ui.combDisc; if (!d) return; d.wrap.style.display = combinedShown() ? '' : 'none'; refreshCombined(); drawUnitLabels(); }
   function buildCombined(body) {
     var ui = H.ui; ui.combStatus = el('div'); body.appendChild(ui.combStatus); setStatus(ui.combStatus, 'Loading...', '#888', true);
     ui.combStats = el('div'); body.appendChild(ui.combStats);
@@ -460,15 +463,19 @@
       ui.combStatus.style.display = 'none'; ui.combReady = true; refreshCombined();
       rankingSection(body, { rank: H.comb.rank, modes: [['By Total Area', 'area'], ['By Percent Area', 'pct']], metric: function (u, m) { return m === 'pct' ? share(hydroArea(u), u.area) : hydroArea(u); }, eligible: bigEnough,
         heads: ['Feature area', '% of unit'], cells: function (u) { return [fmtShort(hydroArea(u)), fmtPct(share(hydroArea(u), u.area))]; },
-        what: function (m) { return m === 'pct' ? 'the largest share of their area covered by hydrologic features' + pctWords() : 'the most area of hydrologic features'; } });
+        what: function (m) { return m === 'pct' ? 'the largest share of their area covered by the selected features' + pctWords() : 'the most area of the selected features'; } });
     }).catch(function (e) { if (req === REQ) setStatus(ui.combStatus, 'Error loading the statistics: ' + (e && e.message || e), '#c00'); });
   }
-  function refreshCombined() {                               // the totals follow the Connected pools box
-    var ui = H.ui; if (!ui.combReady || !H.units) return;
+  function refreshCombined() {                               // the totals follow the layer boxes and the Connected pools box
+    var ui = H.ui; if (!ui.combReady || !H.units || !combinedShown()) return;
     var c = ui.combStats; c.innerHTML = ''; var total = 0; H.units.forEach(function (u) { total += hydroArea(u); });
-    statLine(c, 'Total area of hydrologic features', fmtBig(total));
-    statLine(c, 'Area covered by hydrologic features', fmtPct(share(total, H.unitArea)) + ' of the assessment area');
-    c.appendChild(el('div', 'pv-note', 'Pools' + (H.connOn ? '' : ' (connected pools left out)') + ' ' + fmtShort(sumOf('pool') + (H.connOn ? sumOf('cpool') : 0)) + ', channels ' + fmtShort(sumOf('ch')) + ', ditches ' + fmtShort(sumOf('di')) + ', each counted inside the marsh units.'));
+    statLine(c, 'Total area of selected features', fmtBig(total));
+    statLine(c, 'Area covered by selected features', fmtPct(share(total, H.unitArea)) + ' of the assessment area');
+    var parts = [];
+    if (H.layerOn) parts.push('pools' + (H.connOn ? '' : ' (connected pools left out)') + ' ' + fmtShort(sumOf('pool') + (H.connOn ? sumOf('cpool') : 0)));
+    if (H.feat.c.on) parts.push('channels ' + fmtShort(sumOf('ch')));
+    if (H.feat.d.on) parts.push('ditches ' + fmtShort(sumOf('di')));
+    var txt = parts.join(', '); c.appendChild(el('div', 'pv-note', txt.charAt(0).toUpperCase() + txt.slice(1) + ', each counted inside the marsh units.'));
     areaNote(c);
     if (H.comb.rank.refresh) H.comb.rank.refresh();
   }

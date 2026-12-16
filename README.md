@@ -33,8 +33,9 @@ d3f5c56) and stripped down. The two sites are separate repos; changes are not sh
     channel area (click to centre the map, x to remove, labels on the map, as the Priority List).
   - Ditches (pink; orange is taken by shrinking pools): total length and area, percent covered, and a Ranking List by total
     ditch length or by percent of the unit occupied by ditches.
-  - All Hydrology Features: appears while the three boxes are ticked. Total area and percent of the assessment area covered by
-    pools, channels and ditches together, and a Ranking List by total area or by percent.
+  - Selected Hydrology Features: appears while two or more of the Pools, Channels and Ditches boxes are ticked. Total area and
+    percent of the assessment area covered by the ticked layers together, and a Ranking List by total area or by percent; the
+    numbers and the list follow the boxes (and the Connected pools box) as they change.
   - Channels and ditches have no MNDWI trajectory yet. Their statistics count what lies inside the selected marsh units; a
     drawn area uses the whole units it touches. Percent rankings list units larger than 1 ha.
 - massmarsh/tool-uvvr.js: the UVVR / Vegetated Fraction Viewer, the massmarshviewer.com module with a regional selection (marsh
