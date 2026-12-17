@@ -13,8 +13,10 @@ d3f5c56) and stripped down. The two sites are separate repos; changes are not sh
 - theme.css: the theme colours, sampled from the NECASC logo. Every themed rule in index.html, pool-viewer.css and
   massmarsh/portal.css reads these variables; change the colours here only.
 - massmarsh/core.js: the shared core of the MassMarsh portal (map, panel UI helpers, selection step, charts, uploads). MarshViewer
-  changes are listed in its header comment. No data server is configured (HOSTS is empty); marsh units and pools are read from
-  data/ in this repo.
+  changes are listed in its header comment. No satellite data server is configured (HOSTS is empty). The site data (marsh units,
+  pools, hydro, vegfrac_units, wayback) is served like massmarshviewer.com's data (since 2026-12-17): marsh01 serves the NAS copy
+  U:\web\massmarsh_rs\marshviewer at https://marsh01.ecs.umass.edu/web/massmarsh_rs/marshviewer/, and marsh02's nightly mirror of the
+  marsh01 SSD copy is the fallback. data/ in this repo is the build output, published with scripts/publish_data.sh; ?local=1 reads it directly.
 - Header: the place search box is centred over the map and falls back to the right of the banner on narrow windows (CSS in
   index.html). Basemap menu (layers button, inside a tool): a time slider over Esri World Imagery Wayback, right end = current
   imagery; it lists the versions whose imagery differs at the map centre (same method as enviroviewer.com tools/wayback.js),
@@ -40,8 +42,8 @@ d3f5c56) and stripped down. The two sites are separate repos; changes are not sh
     drawn area uses the whole units it touches. Percent rankings list units larger than 1 ha.
 - massmarsh/tool-uvvr.js: the UVVR / Vegetated Fraction Viewer, the massmarshviewer.com module with a regional selection (marsh
   units or a drawn shape). Inspect shows yearly layers, Analyze a statistic over a year range with pixel, drawn-area and
-  marsh-unit time series. The yearly rasters (Virginia to Maine, 1985-2022) are read from the MassMarsh web share,
-  massmarsh_rs/vegfrac_coast/ on marsh01 (marsh02 as failover); the per-unit yearly means are in data/vegfrac_units/.
+  marsh-unit time series. The yearly rasters (Virginia to Maine, 1985-2022) are read from massmarsh_rs/vegfrac_coast/ on the
+  MassMarsh servers (the NAS copy through marsh01 /web/, marsh02 as failover); the per-unit yearly means are in data/vegfrac_units/.
   Local testing against staged rasters: set window.MM_UVVR_BASE = 'http://127.0.0.1:8798/' in the console before opening
   the tool (launch entry "marshviewer-uvvr-local").
 - massmarsh/tools-pending.js: landing entries that are not built yet (none now; the Raster Viewer entry was removed). Selecting one shows its
@@ -50,6 +52,7 @@ d3f5c56) and stripped down. The two sites are separate repos; changes are not sh
   point for the port. They expect Massachusetts data on the MassMarsh servers.
 
 ## Data (data/, built by scripts/build_hydrology_data.py, env Chapter3)
+After any build: scripts/publish_data.sh copies data/ to the NAS and the marsh01 SSD copy; then bump DATA_VERSION in massmarsh/core.js.
 
 - data/units/<ST>.geojson + index.json: USGS conceptual marsh units of ME, NH, MA and CT (from the pool analysis file
   all_marsh_units.gpkg), one feature per unit id (the vegetated and unvegetated polygons of a unit are merged: 23,147

@@ -21,7 +21,7 @@
   var STATS = [['Time Series Slope', 'slope'], ['Standard Deviation', 'stdDev'], ['Mean', 'mean'], ['Median', 'median']];
   var STAT_LABEL = { slope: 'Slope', stdDev: 'Std Dev', mean: 'Mean', median: 'Median' };
   var REF = 'Reference: Ganju, N. K., Couvillion, B. R., Defne, Z., & Ackerman, K. V. (2022). Development and application of landsat-based wetland vegetation cover and unvegetated-vegetated marsh ratio (UVVR) for the conterminous United States. Estuaries and Coasts, 45(7), 1861-1878.';
-  var BASES = ['https://marsh01.ecs.umass.edu/share/massmarsh_rs/', 'https://marsh02.ecs.umass.edu:8443/share/massmarsh_rs/'];   // marsh02 mirrors marsh01 every night
+  var BASES = ['https://marsh01.ecs.umass.edu/web/massmarsh_rs/', 'https://marsh02.ecs.umass.edu:8443/share/massmarsh_rs/'];   // marsh01 serves the NAS folder U:\web\massmarsh_rs (since 2026-12-17); marsh02 mirrors the marsh01 SSD copy every night
   var DIR = 'vegfrac_coast/', VSCALE = 250, VNODATA = 255;   // raster value / 250 = vegetated fraction; 255 = no data
   var MAX_STACK_PX = 4e6;                                    // pixels of the selection's bounding box that Analyze (pixel-wise) reads per year: 4 million px x 38 years = 152 MB
   var U = { mode: 'pixel', start: 1985, end: 2022, stat: 'slope', rasters: {}, layers: {}, opacity: {}, stack: null, analysis: null, interaction: null, loading: false, reqId: 0 };
@@ -31,7 +31,7 @@
     var bases = window.MM_UVVR_BASE ? [window.MM_UVVR_BASE] : BASES;   // local testing: window.MM_UVVR_BASE = 'http://127.0.0.1:8798/' (a server holding vegfrac_coast/) before opening the tool
     if (!basePromise) basePromise = (function tryBase(i) {
       if (i >= bases.length) return Promise.reject(new Error('the vegetated-fraction rasters are not reachable'));
-      return fetch(bases[i] + DIR + 'index.json', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function () { return bases[i]; }).catch(function () { return tryBase(i + 1); });
+      return MM.fetchTimed(bases[i] + DIR + 'index.json', 8000, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function () { return bases[i]; }).catch(function () { return tryBase(i + 1); });
     })(0).catch(function (e) { basePromise = null; throw e; });
     return basePromise;
   }

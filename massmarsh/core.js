@@ -25,13 +25,18 @@
 window.MM = (function () {
   'use strict';
 
-  // MarshViewer has no data server yet: the northeast-wide data is not published, so nothing is requested at load. The MassMarsh
-  // (Massachusetts only) hosts were 'https://marsh01.ecs.umass.edu/share/massmarsh_rs/' and 'https://marsh02.ecs.umass.edu:8443/share/massmarsh_rs/';
+  // MarshViewer has no satellite data server yet: the northeast-wide cube is not published, so no cube is requested at load. The MassMarsh
+  // (Massachusetts only) hosts are 'https://marsh01.ecs.umass.edu/web/massmarsh_rs/' and 'https://marsh02.ecs.umass.edu:8443/share/massmarsh_rs/';
   // a page can set window.MM_HOSTS = [...] before this script to point the core at a server.
   var HOSTS = window.MM_HOSTS || [];
-  var LOCAL = /[?&]local=1/.test(location.search);           // workstation symlinks instead of the servers
-  var DATA_BASE = window.MM_DATA_BASE || '../data/';            // repo data folder relative to the page (the beta site sets window.MM_DATA_BASE = 'data/')
-  var LOCAL_HOST = DATA_BASE + 'server/';
+  var LOCAL = /[?&]local=1/.test(location.search);           // workstation copies instead of the servers
+  // Site data (units, pools, hydro, vegfrac_units, wayback) is served the same way as massmarshviewer.com's data (since 2026-12-17):
+  // marsh01 serves the NAS folder U:\web\massmarsh_rs\marshviewer at /web/; marsh02 (8443) mirrors the marsh01 SSD copy nightly and is
+  // the fallback. scripts/publish_data.sh copies the repo's data/ (the build output) to both; ?local=1 reads data/ directly.
+  var DATA_HOSTS = ['https://marsh01.ecs.umass.edu/web/massmarsh_rs/marshviewer/', 'https://marsh02.ecs.umass.edu:8443/share/massmarsh_rs/marshviewer/'];
+  var REPO_DATA = window.MM_DATA_BASE || '../data/';         // repo data folder relative to the page (index.html sets 'data/')
+  var DATA_BASE = LOCAL ? REPO_DATA : DATA_HOSTS[0];
+  var LOCAL_HOST = REPO_DATA + 'server/';
   var DATA = { base: DATA_BASE, pool: DATA_BASE + 'pool-viewer/', ditch: DATA_BASE + 'ditch-viewer/', portal: DATA_BASE + 'portal/', raster: DATA_BASE + 'raster-viewer/' };
 
   var EPOCH_MS = Date.UTC(1984, 0, 1), DAY_MS = 86400000, YEAR_MS = 365.25 * DAY_MS, START_YEAR = 1984;
@@ -114,13 +119,34 @@ window.MM = (function () {
       });
     });
   }
-  var DATA_VERSION = '20261215a';          // bumped when the repo data files change (server-side files are not versioned)
+  var DATA_VERSION = '20261215a';          // bumped when the site data files change (published with scripts/publish_data.sh)
+  function fetchTimed(u, ms, opts) {        // a rebooting server answers nothing and fetch would wait about 2 minutes: give up after ms without response headers
+    if (typeof AbortController === 'undefined') return fetch(u, opts);
+    var ac = new AbortController(), t = setTimeout(function () { ac.abort(); }, ms || 15000), o = {}; Object.keys(opts || {}).forEach(function (k) { o[k] = opts[k]; }); o.signal = ac.signal;
+    return fetch(u, o).then(function (r) { clearTimeout(t); return r; }, function (e) { clearTimeout(t); throw e; });
+  }
+  function siteData(url) { return !LOCAL && url.indexOf(DATA_HOSTS[0]) === 0; }
+  function switchData() {                    // marsh01 failed for the site data: use marsh02's mirror from now on (the tools read DATA.base at call time)
+    if (DATA.base !== DATA_HOSTS[1]) { DATA.base = DATA_HOSTS[1]; console.warn('MarshViewer data switched to ' + DATA_HOSTS[1]); }
+  }
+  function marsh01Answers() { return fetchTimed(DATA_HOSTS[0] + 'units/index.json?t=' + Date.now(), 8000).then(function (r) { return r.ok; }, function () { return false; }); }
+  // load-time check like massmarshviewer.com's server probe: when marsh01 does not answer for the site data within 8 s, start on marsh02
+  var dataReady = LOCAL ? Promise.resolve() : marsh01Answers().then(function (ok) { if (!ok) switchData(); });
   function getJSON(url) {
-    var u = url.indexOf(DATA_BASE) === 0 ? url + '?v=' + DATA_VERSION : url;
-    return fetch(u).then(function (r) { if (!r.ok) throw new Error(r.status + ' ' + url); return r.json(); }).catch(function (e) {
+    if (siteData(url)) return dataReady.then(function () { return fetchJSON(DATA.base + url.slice(DATA_HOSTS[0].length), url, true); });
+    return fetchJSON(url, url, url.indexOf(REPO_DATA) === 0 || url.indexOf(DATA_HOSTS[1]) === 0);
+  }
+  function fetchJSON(url, orig, site) {
+    var u = site ? url + '?v=' + DATA_VERSION : url;
+    return fetchTimed(u).then(function (r) { if (!r.ok) throw new Error(r.status + ' ' + orig); return r.json(); }).catch(function (e) {
+      var msg = e && e.message || '', netErr = !/^[0-9]{3} /.test(msg) || /^5[0-9]{2} /.test(msg);
+      if (siteData(url)) {                    // marsh01 silent, unreachable or failing, or a 403/404 while its NAS folder answers nothing: repeat on marsh02
+        var down = netErr ? Promise.resolve(true) : /^40[34] /.test(msg) ? marsh01Answers().then(function (ok) { return !ok; }) : Promise.resolve(false);
+        return down.then(function (d) { if (!d) throw e; switchData(); return fetchJSON(DATA_HOSTS[1] + url.slice(DATA_HOSTS[0].length), orig, true); });
+      }
       // mid-session failover: when the MassMarsh server that answered at load stops responding (network error or 5xx),
       // probe the other server and repeat the request there; later requests follow S.serverBase automatically
-      var onServer = !LOCAL && S.serverBase && url.indexOf(S.serverBase) === 0, netErr = !(e && /^[0-9]{3} /.test(e.message)) || /^5[0-9]{2} /.test(e && e.message || '');
+      var onServer = !LOCAL && S.serverBase && url.indexOf(S.serverBase) === 0;
       if (!onServer || !netErr) throw e;
       return switchServer().then(function (base) { if (!base) throw e; return fetch(base + url.slice(S.failedBase.length)).then(function (r) { if (!r.ok) throw new Error(r.status + ' ' + url); return r.json(); }); });
     });
@@ -1277,7 +1303,7 @@ window.MM = (function () {
       wb.releases = out; wb.byNum = {}; out.forEach(function (r) { wb.byNum[r.num] = r; }); return out;
     }
     wb.loading = fetch(WB.CONFIG, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .catch(function () { return fetch(WB.FALLBACK).then(function (r) { if (!r.ok) throw new Error('Wayback catalogue HTTP ' + r.status); return r.json(); }); })
+      .catch(function () { return getJSON(WB.FALLBACK); })   // the saved copy with the site data (marsh01, marsh02 as fallback)
       .then(parse).catch(function (e) { wb.loading = null; throw e; });
     return wb.loading;
   }
@@ -2147,7 +2173,7 @@ window.MM = (function () {
     S: S, map: map, canvas: canvas, layers: layers, tools: tools, registerTool: registerTool, startTool: startTool, switchTo: switchTo, boot: boot,
     EPOCH_MS: EPOCH_MS, DAY_MS: DAY_MS, YEAR_MS: YEAR_MS, START_YEAR: START_YEAR, MIN_FIT_OBS: MIN_FIT_OBS,
     PALETTES: PALETTES, LABELS: LABELS, MULTI_COLORS: MULTI_COLORS, SITE_COLORS: SITE_COLORS, SEG_COLORS: SEG_COLORS, SEG_TREND: SEG_TREND, SEASONS: SEASONS, CITATIONS: CITATIONS, DATA: DATA,
-    load: load, getJSON: getJSON, loadShard: loadShard, loadPoolSeries: loadPoolSeries, loadComplexSeries: loadComplexSeries, loadUnitSeries: loadUnitSeries, withTimeout: withTimeout, serverReady: serverReady, serverUrl: serverUrl,
+    load: load, getJSON: getJSON, fetchTimed: fetchTimed, loadShard: loadShard, loadPoolSeries: loadPoolSeries, loadComplexSeries: loadComplexSeries, loadUnitSeries: loadUnitSeries, withTimeout: withTimeout, serverReady: serverReady, serverUrl: serverUrl,
     el: el, add: add, clearSide: clearSide, titlePanel: titlePanel, thin: thin, button: button, setStatus: setStatus, fmtDate: fmtDate, todayStr: todayStr, labelWithInfo: labelWithInfo, citation: citation, slider: slider, select: select, backButton: backButton, side: side,
     ringsOf: ringsOf, pointInRing: pointInRing, pointInPolys: pointInPolys, bboxOf: bboxOf, bboxIntersects: bboxIntersects, featureBbox: featureBbox, eachCoord: eachCoord, featureTouchesPolys: featureTouchesPolys, toUtm: toUtm, fromUtm: fromUtm, geodesicM: geodesicM, polysToGeoJSON: polysToGeoJSON,
     inSelection: inSelection, selectionPools: selectionPools, selectionDitches: selectionDitches, selectionScenes: selectionScenes, selectionUnits: selectionUnits, drawHighlight: drawHighlight, exitTool: exitTool, showLanding: showLanding, showAreaSelection: showAreaSelection,
