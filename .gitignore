@@ -2,3 +2,5 @@
 scripts/__pycache__/
 # local test links (?local=1 reads data/server/pixel_cube, a symlink to the local cube); never committed or published
 data/server/
+# QA tables written by scripts/build_lidar_tidal.py (internal comparisons; not published, not committed)
+data/lidar/tidal/qa_*.csv

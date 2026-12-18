@@ -24,6 +24,16 @@
  *    without DecompressionStream gets a plain error (clientError) and no switch to marsh02: the servers are fine.
  *  - seriesPanel option minTrendObs: the main chart's trend line only with at least that many points (the Hydrology Viewer's pool
  *    pop-up passes 14, the rule of the stored pool slopes, so a pool without a growth rate shows no trend line); default unchanged.
+ *  - LiDAR Viewer (massmarsh/tool-lidar.js, 2026-12-17): on the landing page (LANDING_TOOLS); drawChart option csv (a function
+ *    returning CSV text): the Download CSV of the expanded chart saves that text instead of the generic chart table (the transect
+ *    CSV with each sample's marsh unit, MSL and MHW). The sparse-tile repair of openCog (emptyTile) reads BitsPerSample and
+ *    SampleFormat also when they are typed arrays: Int16 files (LiDAR Z*) lost every map tile that touched an empty block.
+ *    2026-12-18: the LiDAR Viewer checked end to end with ?local=1 against the full data build (21 surveys, 84 elevation and 84 Z*
+ *    files; data/lidar/ and the git-ignored links data/server/lidar and data/server/massmarsh_lidar, README "LiDAR Viewer data"); it
+ *    needed no further core change. The tool's data (DATA.base + 'lidar/') is published by scripts/publish_lidar.sh, not
+ *    publish_data.sh; its JSON is fetched with ?v=DATA_VERSION, so bump DATA_VERSION after each lidar publish.
+ *  - CITATIONS.units (2026-12-18, the Step 1 marsh-unit credit of every tool): the four USGS release citations word for word from
+ *    their ScienceBase records (CT: "(ver. 2.0, April 2024)"), as in data/units/index.json, instead of a composed summary.
  *
  * MassMarsh Remote Sensing Portal -- shared core for the server-native re-implementation of the Earth Engine app.
  *
@@ -70,7 +80,13 @@ window.MM = (function () {
   var SITE_COLORS = ['#FF0000', '#00FF00', '#0000FF', '#FF00FF', '#00FFFF', '#FFA500', '#800080', '#008000', '#000080', '#FF4500', '#2E8B57', '#DC143C', '#4B0082', '#FF1493', '#00CED1', '#FFD700', '#8B4513', '#20B2AA', '#FF6347', '#7B68EE', '#3CB371', '#B22222', '#9932CC', '#FF8C00', '#6B8E23'];   // one colour per site / uploaded feature (restoration report, Data Viewer)
   var SEASONS = { all: { key: 'all', label: 'Entire year', word: '' }, summer: { key: 'summer', label: 'Summer (Jun-Aug)', word: ', Jun-Aug' }, winter: { key: 'winter', label: 'Winter (Dec-Feb)', word: ', Dec-Feb' } };
   var CITATIONS = {
-    units: 'Marsh unit data: Ackerman, K.V., Defne, Z., and Ganju, N.K. Conceptual marsh units of salt marshes, U.S. Geological Survey data releases: Maine (2024), https://doi.org/10.5066/P9FRGLB0; New Hampshire (2026), https://doi.org/10.5066/P1ZPM9EQ; Massachusetts (2021), https://doi.org/10.5066/P97E086F; Connecticut (2023), https://doi.org/10.5066/P96QND48',
+    // the USGS conceptual marsh unit releases, each citation word for word from its ScienceBase record (as data/units/index.json)
+    units: 'Marsh unit data: ' + [
+      'Ackerman, K.V., Defne, Z., and Ganju, N.K., 2024, Geospatial characterization of salt marshes in Maine: U.S. Geological Survey data release, https://doi.org/10.5066/P9FRGLB0.',
+      'Ackerman, K.V., Defne, Z., and Ganju, N.K., 2026, Geospatial characterization of New Hampshire salt marshes: U.S. Geological Survey data release, https://doi.org/10.5066/P1ZPM9EQ.',
+      'Ackerman, K.V., Defne, Z., and Ganju, N.K., 2021, Geospatial Characterization of Salt Marshes for Massachusetts: U.S. Geological Survey data release, https://doi.org/10.5066/P97E086F.',
+      'Ackerman, K.V., Defne, Z., and Ganju, N.K., 2023, Geospatial characterization of salt marshes in Connecticut (ver. 2.0, April 2024): U.S. Geological Survey data release, https://doi.org/10.5066/P96QND48.'
+    ].join(' '),
     ditches: 'Ditch data citation: Peck, E. K., Walker, J. E., Ackerman, K. V., Carr, J., Correll, M. D., Defne, Z., ... & Yellen, B. (2025). Distribution and disturbances of ditches across salt marshes of the Northeast US with implications for management and restoration. Journal of Environmental Management, 376, 124444.',
     uvvr: 'Vegetated fraction / UVVR: Ganju, N.K., Couvillion, B.R., Defne, Z., and Ackerman, K.V. (2022). Development and application of Landsat-based wetland vegetation cover and unvegetated-vegetated marsh ratio (UVVR) for the conterminous United States. Estuaries and Coasts, 45, 1861-1878.'
   };
@@ -145,7 +161,7 @@ window.MM = (function () {
       });
     });
   }
-  var DATA_VERSION = '20261217e';          // bumped when the site data files change (published with scripts/publish_data.sh)
+  var DATA_VERSION = '20261218a';          // bumped when the site data files change (published with scripts/publish_data.sh)
   // Server failover. A rebooting server answers nothing for minutes, and a browser waits about two minutes (Linux) or 20 s (Windows)
   // for such a connection. Every request to the servers therefore gives up when no response headers arrive within HEADERS_MS (the
   // body may then take as long as it needs), and the probes that pick a server give up after PROBE_MS (as massmarshviewer.com).
@@ -548,7 +564,7 @@ window.MM = (function () {
     add(el('div', 'pv-small', 'For comments or questions, please contact:'));
     var a = el('a', '', 'William Speiser (wspeiser@umass.edu)'); a.href = 'mailto:wspeiser@umass.edu'; a.style.cssText = 'font-size:11px;color:#14558f;display:block;margin:0 0 10px 0'; add(a);
   }
-  var LANDING_TOOLS = ['hydrology_viewer', 'uvvr_viewer'];   // the Raster Viewer entry was taken off the landing page on 2026-12-08 (William)
+  var LANDING_TOOLS = ['hydrology_viewer', 'uvvr_viewer', 'lidar_viewer'];   // the Raster Viewer entry was taken off the landing page on 2026-12-08 (William); LiDAR Viewer added 2026-12-17
   // Landing entry of a tool. A tool registered with a description is selected first: its button is marked and the description
   // opens below it (one open at a time), followed by an under-construction note (tool.pending) or an "Open ..." button.
   // A tool without a description starts on the click, as on massmarshviewer.com.
@@ -933,7 +949,7 @@ window.MM = (function () {
     });
     return csvText(rows);
   }
-  function downloadChartCSV(container) { var a = container._chartArgs; if (!a) return; downloadText(safeName(a.title, '.csv'), chartCSV(a)); }
+  function downloadChartCSV(container) { var a = container._chartArgs; if (!a) return; downloadText(safeName(a.title, '.csv'), a.opt && typeof a.opt.csv === 'function' ? a.opt.csv() : chartCSV(a)); }   // opt.csv: the chart's own table (LiDAR transects)
   function downloadChart(holder, capNode, title) {                // PNG of the expanded chart on white, caption underneath
     var cv = holder.querySelector('canvas'); if (!cv) return; var k = cv.width / (cv.clientWidth || cv.width); var pad = Math.round(16 * k), capH = capNode ? Math.round(26 * k) : 0;
     var out = document.createElement('canvas'); out.width = cv.width + 2 * pad; out.height = cv.height + 2 * pad + capH; var c = out.getContext('2d');
@@ -1743,9 +1759,13 @@ window.MM = (function () {
   // offset 0 and byte count 0, and every window that touches one fails ("buffer error"), so a LiDAR dataset looked unavailable
   // wherever its footprint has gaps and map tiles over such blocks were never drawn. The first COG opened patches the shared
   // GeoTIFFImage prototype so that an empty tile is served as a nodata-filled block; everything else goes through the original.
+  // MarshViewer 2026-12-17: BitsPerSample and SampleFormat come as typed arrays (Uint16Array), which Array.isArray does not
+  // recognise; the comparisons below then failed and an Int16 file (LiDAR Z*) wrote 4-byte values into a 2-byte tile ("offset is
+  // outside the bounds of the DataView"), so every map tile touching an empty block of such a file was lost. tag0 reads either form.
   var cogPatched = false;
+  function tag0(v, d) { return v === undefined || v === null ? d : typeof v === 'number' ? v : (v.length !== undefined ? +v[0] : +v); }
   function emptyTile(img) {
-    var fd = img.fileDirectory; var bits = Array.isArray(fd.BitsPerSample) ? fd.BitsPerSample[0] : fd.BitsPerSample; var fmt = Array.isArray(fd.SampleFormat) ? fd.SampleFormat[0] : (fd.SampleFormat || 1);
+    var fd = img.fileDirectory; var bits = tag0(fd.BitsPerSample, 8); var fmt = tag0(fd.SampleFormat, 1);
     var n = img.getTileWidth() * img.getTileHeight() * (img.planarConfiguration === 2 ? 1 : (fd.SamplesPerPixel || 1)); var nd = fd.GDAL_NODATA !== undefined ? parseFloat(fd.GDAL_NODATA) : 0;
     var bytes = bits / 8, buf = new ArrayBuffer(n * bytes);
     if (nd) { var dv = new DataView(buf), le = img.littleEndian; for (var i = 0; i < n; i++) { var o = i * bytes; if (fmt === 3) { if (bits === 64) dv.setFloat64(o, nd, le); else dv.setFloat32(o, nd, le); } else if (fmt === 2) { if (bits === 8) dv.setInt8(o, nd); else if (bits === 16) dv.setInt16(o, nd, le); else dv.setInt32(o, nd, le); } else { if (bits === 8) dv.setUint8(o, nd); else if (bits === 16) dv.setUint16(o, nd, le); else dv.setUint32(o, nd, le); } } }

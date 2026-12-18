@@ -12,10 +12,10 @@
   "VT": "no salt marsh"
  },
  "citations": {
-  "ME": "Ackerman, K.V., Defne, Z., and Ganju, N.K. (2024). Geospatial characterization of salt marshes in Maine (Conceptual marsh units of Maine salt marshes). U.S. Geological Survey data release, https://doi.org/10.5066/P9FRGLB0",
-  "NH": "Ackerman, K.V., Defne, Z., and Ganju, N.K. (2026). Geospatial characterization of New Hampshire salt marshes (Conceptual marsh units of New Hampshire salt marshes). U.S. Geological Survey data release, https://doi.org/10.5066/P1ZPM9EQ",
-  "MA": "Ackerman, K.V., Defne, Z., and Ganju, N.K. (2021). Geospatial Characterization of Salt Marshes for Massachusetts (Conceptual marsh units of Massachusetts salt marshes). U.S. Geological Survey data release, https://doi.org/10.5066/P97E086F",
-  "CT": "Ackerman, K.V., Defne, Z., and Ganju, N.K. (2023). Geospatial characterization of salt marshes in Connecticut (Conceptual marsh units of Connecticut salt marshes). U.S. Geological Survey data release, https://doi.org/10.5066/P96QND48"
+  "ME": "Ackerman, K.V., Defne, Z., and Ganju, N.K., 2024, Geospatial characterization of salt marshes in Maine: U.S. Geological Survey data release, https://doi.org/10.5066/P9FRGLB0.",
+  "NH": "Ackerman, K.V., Defne, Z., and Ganju, N.K., 2026, Geospatial characterization of New Hampshire salt marshes: U.S. Geological Survey data release, https://doi.org/10.5066/P1ZPM9EQ.",
+  "MA": "Ackerman, K.V., Defne, Z., and Ganju, N.K., 2021, Geospatial Characterization of Salt Marshes for Massachusetts: U.S. Geological Survey data release, https://doi.org/10.5066/P97E086F.",
+  "CT": "Ackerman, K.V., Defne, Z., and Ganju, N.K., 2023, Geospatial characterization of salt marshes in Connecticut (ver. 2.0, April 2024): U.S. Geological Survey data release, https://doi.org/10.5066/P96QND48."
  },
  "states": {
   "ME": {

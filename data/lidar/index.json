@@ -1,0 +1,3712 @@
+{
+ "version": "20261218T0342",
+ "built": "2026-12-18T03:42:50",
+ "crs": "EPSG:3857",
+ "px": [
+  0.675,
+  1.35
+ ],
+ "grid": "pixel edges at whole multiples of the pixel size from the EPSG:3857 origin (gdalwarp -tap); 0.675 m (0.5 m on the ground) for 0.5 m and finer surveys, 1.35 m (1 m) for 1 m surveys; 1.35 = 2 x 0.675, so all new files line up. The reused Massachusetts files keep their own 1.35 m grids.",
+ "dtype": "Float32",
+ "nodata": -9999.0,
+ "scale": 1,
+ "units": "m",
+ "vertical": "NAVD88 (geoid model per survey in surveys[].vertical; no geoid correction between surveys)",
+ "clip": "exactly the USGS conceptual marsh units of the file's state (pixel centre inside a unit); the reused Massachusetts files were cut by massmarshviewer.com to the dissolved Massachusetts unit boundary (holes filled), so a few percent of their pixels lie outside the units (files[].valid_outside_units)",
+ "tiling": {
+  "cell_deg": 0.5,
+  "name": "<survey key>/<ST>_<cell>.tif, cell = south-west corner: MA_n425w0710 = 42.5 N, 71.0 W (the cell 42.5-43.0 N, 71.0-70.5 W); a pixel belongs to the cell holding its centre"
+ },
+ "coverage": {
+  "cell_deg": 0.01,
+  "file": "cov/<key>.json",
+  "what": "0.01 degree cells [floor(lon x 100), floor(lat x 100)] holding data, per file, from the built pixels"
+ },
+ "unit_coverage": {
+  "file": "units/<ST>.json",
+  "key": "FID_CMU",
+  "what": "[survey index in surveys[], percent of the unit area with data] (valid pixels x their EPSG:5070 ground area over the unit area; 0.1 = any data)"
+ },
+ "tidal": {
+  "file": "tidal/<ST>.json",
+  "epoch": "1983-2001",
+  "key": "FID_CMU",
+  "script": "scripts/build_lidar_tidal.py",
+  "states": {
+   "ME": {
+    "path": "tidal/ME.json",
+    "built": "2026-12-18 07:50 UTC",
+    "units": 4627,
+    "bytes": 125253,
+    "sha256": "f606b1aa3509df2e44e638a96bbd17e991b9eafa9b2dcf040a2bd40374aa63e4",
+    "values_sha256": "732fef8a3fa53f4155876594f84286f80071764bad48fbd93446c93ac94f85f8",
+    "source_counts": {
+     "11": 1971,
+     "12": 25,
+     "13": 2631
+    }
+   },
+   "NH": {
+    "path": "tidal/NH.json",
+    "built": "2026-12-18 07:50 UTC",
+    "units": 1404,
+    "bytes": 39040,
+    "sha256": "6c14adfa1302962ed2d1f456352d5f16cbf52cb7896bdf996361c6d3237f8871",
+    "values_sha256": "4034bfa09b9bdb2fa5ab09dfe194cde3442facb3dc5814b7643d6cfc2bbc5056",
+    "source_counts": {
+     "11": 503,
+     "12": 12,
+     "13": 889
+    }
+   },
+   "MA": {
+    "path": "tidal/MA.json",
+    "built": "2026-12-18 07:50 UTC",
+    "units": 6580,
+    "bytes": 180376,
+    "sha256": "4d290508aa27d2262c706a48687eb23db9cd364e2e3ac43b2a28844c0cb52bdb",
+    "values_sha256": "09ce1a9079978c0c7ed3ee54e9583ae78efc397896c1a73969a4f25a97b65a2b",
+    "source_counts": {
+     "21": 3317,
+     "22": 51,
+     "23": 3212
+    }
+   },
+   "CT": {
+    "path": "tidal/CT.json",
+    "built": "2026-12-18 07:50 UTC",
+    "units": 2499,
+    "bytes": 67292,
+    "sha256": "8c043d2ef6540cb7804cee047b32362c6e80e5824527c19e0fa511817f5069aa",
+    "values_sha256": "9a7f47d0df71060c9057d352e21f449d16f5cda6bfec9d9ba08736f0b31e008e",
+    "source_counts": {
+     "11": 1202,
+     "12": 18,
+     "13": 1279
+    }
+   }
+  }
+ },
+ "zstar": {
+  "dtype": "Int16",
+  "scale": 1000,
+  "nodata": -32768,
+  "clip": 32.767,
+  "folder": "zstar/<survey key>/<file name of the elevation file>",
+  "definition": "z* = (E - MSL) / (MHW - MSL), MHW measured above local MSL: 0 at mean sea level, 1 at mean high water, with the 1983-2001 tide levels of the marsh unit under each pixel (tidal/<ST>.json); pixels outside the units are nodata"
+ },
+ "citations": "citations.json",
+ "complete": true,
+ "build_status": {
+  "planned_jobs": 78,
+  "jobs_not_built": 0,
+  "not_built_examples": [],
+  "surveys_without_files": [],
+  "reused_not_scanned": [],
+  "files_without_zstar": 0
+ },
+ "surveys": [
+  {
+   "key": "gbnerr_odiorne_2024",
+   "label": "2024 Great Bay NERR drone lidar, Odiorne Point",
+   "short": "2024 GBNERR Odiorne",
+   "agency": "Great Bay NERR; NOAA Office for Coastal Management",
+   "collected": [
+    "2024-05-21",
+    "2024-05-22"
+   ],
+   "native_res": "1 ftUS DTM",
+   "served_px": [
+    0.675
+   ],
+   "source_units": "ftUS",
+   "vertical": {
+    "datum": "NAVD88",
+    "geoid": "GEOID18 (metadata)",
+    "units_served": "m"
+   },
+   "topobathy": false,
+   "roles": {
+    "NH": {
+     "role": "newer",
+     "cover_pct": 3.33,
+     "units_with_data": 21
+    }
+   },
+   "cite": [
+    "gbnerr2024"
+   ],
+   "reused": false,
+   "files": [
+    {
+     "path": "gbnerr_odiorne_2024/NH_n430w0710.tif",
+     "state": "NH",
+     "cell": "NH_n430w0710",
+     "bbox": [
+      -70.734763,
+      43.035498,
+      -70.715438,
+      43.049157
+     ],
+     "data_bbox": [
+      -70.734763,
+      43.035498,
+      -70.715438,
+      43.049157
+     ],
+     "px": 0.675,
+     "width": 3187,
+     "height": 3082,
+     "bytes": 13097790,
+     "built": "20261217T232211",
+     "valid_px": 3424768,
+     "p2": -0.305,
+     "p98": 1.95,
+     "zstar": "zstar/gbnerr_odiorne_2024/NH_n430w0710.tif",
+     "zstar_bytes": 5172251,
+     "zstar_built": "20261218T031434",
+     "zstar_p2": -0.171,
+     "zstar_p98": 1.556,
+     "zstar_tide_values": "4034bfa09b9bdb2fa5ab09dfe194cde3442facb3dc5814b7643d6cfc2bbc5056",
+     "cite": [
+      "gbnerr2024"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "ngs_coastal_maine_2022",
+   "label": "2022-23 NOAA NGS topobathy lidar, coastal Maine",
+   "short": "2022-23 NOAA NGS ME",
+   "agency": "NOAA National Geodetic Survey (NV5 Geospatial)",
+   "collected": [
+    "2022-10-06",
+    "2023-12-16"
+   ],
+   "native_res": "1 m",
+   "served_px": [
+    1.35
+   ],
+   "source_units": "m",
+   "vertical": {
+    "datum": "NAVD88",
+    "geoid": "GEOID18 (metadata)",
+    "units_served": "m"
+   },
+   "topobathy": true,
+   "roles": {
+    "MA": {
+     "role": "newer",
+     "cover_pct": 2.18,
+     "units_with_data": 74
+    },
+    "ME": {
+     "role": "newer",
+     "cover_pct": 89.07,
+     "units_with_data": 4349
+    },
+    "NH": {
+     "role": "newer",
+     "cover_pct": 85.37,
+     "units_with_data": 1282
+    }
+   },
+   "cite": [
+    "ngs_me2022"
+   ],
+   "reused": false,
+   "files": [
+    {
+     "path": "ngs_coastal_maine_2022/MA_n425w0710.tif",
+     "state": "MA",
+     "cell": "MA_n425w0710",
+     "bbox": [
+      -70.844485,
+      42.841008,
+      -70.817853,
+      42.871945
+     ],
+     "data_bbox": [
+      -70.844485,
+      42.841008,
+      -70.817853,
+      42.871945
+     ],
+     "px": 1.35,
+     "width": 2196,
+     "height": 3480,
+     "bytes": 17533926,
+     "built": "20261218T002722",
+     "valid_px": 4375228,
+     "p2": -0.078,
+     "p98": 1.507,
+     "zstar": "zstar/ngs_coastal_maine_2022/MA_n425w0710.tif",
+     "zstar_bytes": 7503301,
+     "zstar_built": "20261218T002956",
+     "zstar_p2": -0.007,
+     "zstar_p98": 1.259,
+     "zstar_tide_values": "09ce1a9079978c0c7ed3ee54e9583ae78efc397896c1a73969a4f25a97b65a2b",
+     "cite": [
+      "ngs_me2022"
+     ]
+    },
+    {
+     "path": "ngs_coastal_maine_2022/ME_n430w0705.tif",
+     "state": "ME",
+     "cell": "ME_n430w0705",
+     "bbox": [
+      -70.497839,
+      43.345864,
+      -70.337747,
+      43.499996
+     ],
+     "data_bbox": [
+      -70.497839,
+      43.345864,
+      -70.337747,
+      43.499996
+     ],
+     "px": 1.35,
+     "width": 13201,
+     "height": 17499,
+     "bytes": 27477066,
+     "built": "20261217T232213",
+     "valid_px": 6121880,
+     "p2": -0.305,
+     "p98": 2.812,
+     "zstar": "zstar/ngs_coastal_maine_2022/ME_n430w0705.tif",
+     "zstar_bytes": 11935645,
+     "zstar_built": "20261217T232502",
+     "zstar_p2": -0.177,
+     "zstar_p98": 2.164,
+     "zstar_tide_values": "732fef8a3fa53f4155876594f84286f80071764bad48fbd93446c93ac94f85f8",
+     "cite": [
+      "ngs_me2022"
+     ]
+    },
+    {
+     "path": "ngs_coastal_maine_2022/ME_n430w0710.tif",
+     "state": "ME",
+     "cell": "ME_n430w0710",
+     "bbox": [
+      -70.828574,
+      43.069186,
+      -70.506813,
+      43.379122
+     ],
+     "data_bbox": [
+      -70.828574,
+      43.069186,
+      -70.506813,
+      43.379122
+     ],
+     "px": 1.35,
+     "width": 26532,
+     "height": 35073,
+     "bytes": 47418606,
+     "built": "20261218T002759",
+     "valid_px": 10664907,
+     "p2": -0.314,
+     "p98": 2.593,
+     "zstar": "zstar/ngs_coastal_maine_2022/ME_n430w0710.tif",
+     "zstar_bytes": 20554645,
+     "zstar_built": "20261218T003011",
+     "zstar_p2": -0.18,
+     "zstar_p98": 2.16,
+     "zstar_tide_values": "732fef8a3fa53f4155876594f84286f80071764bad48fbd93446c93ac94f85f8",
+     "cite": [
+      "ngs_me2022"
+     ]
+    },
+    {
+     "path": "ngs_coastal_maine_2022/ME_n435w0695.tif",
+     "state": "ME",
+     "cell": "ME_n435w0695",
+     "bbox": [
+      -69.493872,
+      43.870123,
+      -69.056963,
+      44.000003
+     ],
+     "data_bbox": [
+      -69.493872,
+      43.870123,
+      -69.056963,
+      44.000003
+     ],
+     "px": 1.35,
+     "width": 36027,
+     "height": 14872,
+     "bytes": 4502435,
+     "built": "20261218T002944",
+     "valid_px": 794756,
+     "p2": -0.864,
+     "p98": 4.772,
+     "zstar": "zstar/ngs_coastal_maine_2022/ME_n435w0695.tif",
+     "zstar_bytes": 2011210,
+     "zstar_built": "20261218T002959",
+     "zstar_p2": -0.639,
+     "zstar_p98": 3.483,
+     "zstar_tide_values": "732fef8a3fa53f4155876594f84286f80071764bad48fbd93446c93ac94f85f8",
+     "cite": [
+      "ngs_me2022"
+     ]
+    },
+    {
+     "path": "ngs_coastal_maine_2022/ME_n435w0700.tif",
+     "state": "ME",
+     "cell": "ME_n435w0700",
+     "bbox": [
+      -70.000003,
+      43.719288,
+      -69.505029,
+      44.000003
+     ],
+     "data_bbox": [
+      -70.000003,
+      43.719288,
+      -69.505029,
+      44.000003
+     ],
+     "px": 1.35,
+     "width": 40815,
+     "height": 32103,
+     "bytes": 119142586,
+     "built": "20261218T002702",
+     "valid_px": 25148039,
+     "p2": -0.633,
+     "p98": 3.659,
+     "zstar": "zstar/ngs_coastal_maine_2022/ME_n435w0700.tif",
+     "zstar_bytes": 51734078,
+     "zstar_built": "20261218T003042",
+     "zstar_p2": -0.473,
+     "zstar_p98": 2.724,
+     "zstar_tide_values": "732fef8a3fa53f4155876594f84286f80071764bad48fbd93446c93ac94f85f8",
+     "cite": [
+      "ngs_me2022"
+     ]
+    },
+    {
+     "path": "ngs_coastal_maine_2022/ME_n435w0705.tif",
+     "state": "ME",
+     "cell": "ME_n435w0705",
+     "bbox": [
+      -70.400639,
+      43.499996,
+      -70.000003,
+      43.867859
+     ],
+     "data_bbox": [
+      -70.400639,
+      43.499996,
+      -70.000003,
+      43.867859
+     ],
+     "px": 1.35,
+     "width": 33036,
+     "height": 41946,
+     "bytes": 70038906,
+     "built": "20261218T002711",
+     "valid_px": 15882445,
+     "p2": -0.377,
+     "p98": 2.666,
+     "zstar": "zstar/ngs_coastal_maine_2022/ME_n435w0705.tif",
+     "zstar_bytes": 30558460,
+     "zstar_built": "20261218T003030",
+     "zstar_p2": -0.242,
+     "zstar_p98": 2.004,
+     "zstar_tide_values": "732fef8a3fa53f4155876594f84286f80071764bad48fbd93446c93ac94f85f8",
+     "cite": [
+      "ngs_me2022"
+     ]
+    },
+    {
+     "path": "ngs_coastal_maine_2022/ME_n440w0680.tif",
+     "state": "ME",
+     "cell": "ME_n440w0680",
+     "bbox": [
+      -67.993245,
+      44.387843,
+      -67.518585,
+      44.5
+     ],
+     "data_bbox": [
+      -67.993245,
+      44.387843,
+      -67.518585,
+      44.5
+     ],
+     "px": 1.35,
+     "width": 39140,
+     "height": 12954,
+     "bytes": 8559909,
+     "built": "20261218T002942",
+     "valid_px": 1482099,
+     "p2": -0.141,
+     "p98": 5.543,
+     "zstar": "zstar/ngs_coastal_maine_2022/ME_n440w0680.tif",
+     "zstar_bytes": 3698292,
+     "zstar_built": "20261218T003020",
+     "zstar_p2": -0.046,
+     "zstar_p98": 3.29,
+     "zstar_tide_values": "732fef8a3fa53f4155876594f84286f80071764bad48fbd93446c93ac94f85f8",
+     "cite": [
+      "ngs_me2022"
+     ]
+    },
+    {
+     "path": "ngs_coastal_maine_2022/ME_n440w0685.tif",
+     "state": "ME",
+     "cell": "ME_n440w0685",
+     "bbox": [
+      -68.498091,
+      44.106466,
+      -68.002996,
+      44.5
+     ],
+     "data_bbox": [
+      -68.498091,
+      44.106466,
+      -68.002996,
+      44.5
+     ],
+     "px": 1.35,
+     "width": 40825,
+     "height": 45344,
+     "bytes": 19797399,
+     "built": "20261218T002913",
+     "valid_px": 3637375,
+     "p2": 0.204,
+     "p98": 3.689,
+     "zstar": "zstar/ngs_coastal_maine_2022/ME_n440w0685.tif",
+     "zstar_bytes": 8526734,
+     "zstar_built": "20261218T003043",
+     "zstar_p2": 0.171,
+     "zstar_p98": 2.386,
+     "zstar_tide_values": "732fef8a3fa53f4155876594f84286f80071764bad48fbd93446c93ac94f85f8",
+     "cite": [
+      "ngs_me2022"
+     ]
+    },
+    {
+     "path": "ngs_coastal_maine_2022/ME_n440w0690.tif",
+     "state": "ME",
+     "cell": "ME_n440w0690",
+     "bbox": [
+      -68.995866,
+      44.021014,
+      -68.50453,
+      44.5
+     ],
+     "data_bbox": [
+      -68.995866,
+      44.021014,
+      -68.50453,
+      44.5
+     ],
+     "px": 1.35,
+     "width": 40515,
+     "height": 55150,
+     "bytes": 17834998,
+     "built": "20261218T002927",
+     "valid_px": 2808902,
+     "p2": -0.144,
+     "p98": 4.648,
+     "zstar": "zstar/ngs_coastal_maine_2022/ME_n440w0690.tif",
+     "zstar_bytes": 7659755,
+     "zstar_built": "20261218T003110",
+     "zstar_p2": -0.038,
+     "zstar_p98": 3.147,
+     "zstar_tide_values": "732fef8a3fa53f4155876594f84286f80071764bad48fbd93446c93ac94f85f8",
+     "cite": [
+      "ngs_me2022"
+     ]
+    },
+    {
+     "path": "ngs_coastal_maine_2022/ME_n440w0695.tif",
+     "state": "ME",
+     "cell": "ME_n440w0695",
+     "bbox": [
+      -69.499996,
+      44.000003,
+      -69.007327,
+      44.450806
+     ],
+     "data_bbox": [
+      -69.499996,
+      44.000003,
+      -69.007327,
+      44.450806
+     ],
+     "px": 1.35,
+     "width": 40625,
+     "height": 51874,
+     "bytes": 17383221,
+     "built": "20261218T002927",
+     "valid_px": 3396023,
+     "p2": -0.114,
+     "p98": 4.362,
+     "zstar": "zstar/ngs_coastal_maine_2022/ME_n440w0695.tif",
+     "zstar_bytes": 7848775,
+     "zstar_built": "20261218T003110",
+     "zstar_p2": -0.056,
+     "zstar_p98": 3.126,
+     "zstar_tide_values": "732fef8a3fa53f4155876594f84286f80071764bad48fbd93446c93ac94f85f8",
+     "cite": [
+      "ngs_me2022"
+     ]
+    },
+    {
+     "path": "ngs_coastal_maine_2022/ME_n440w0700.tif",
+     "state": "ME",
+     "cell": "ME_n440w0700",
+     "bbox": [
+      -69.854488,
+      44.000003,
+      -69.499996,
+      44.070395
+     ],
+     "data_bbox": [
+      -69.854488,
+      44.000003,
+      -69.499996,
+      44.070395
+     ],
+     "px": 1.35,
+     "width": 29231,
+     "height": 8074,
+     "bytes": 14809925,
+     "built": "20261218T002845",
+     "valid_px": 2993896,
+     "p2": -0.314,
+     "p98": 2.986,
+     "zstar": "zstar/ngs_coastal_maine_2022/ME_n440w0700.tif",
+     "zstar_bytes": 6520385,
+     "zstar_built": "20261218T003056",
+     "zstar_p2": -0.151,
+     "zstar_p98": 2.236,
+     "zstar_tide_values": "732fef8a3fa53f4155876594f84286f80071764bad48fbd93446c93ac94f85f8",
+     "cite": [
+      "ngs_me2022"
+     ]
+    },
+    {
+     "path": "ngs_coastal_maine_2022/ME_n445w0670.tif",
+     "state": "ME",
+     "cell": "ME_n445w0670",
+     "bbox": [
+      -66.999999,
+      44.813735,
+      -66.984779,
+      44.91688
+     ],
+     "data_bbox": [
+      -66.999999,
+      44.813735,
+      -66.984779,
+      44.91688
+     ],
+     "px": 1.35,
+     "width": 1255,
+     "height": 12000,
+     "bytes": 929029,
+     "built": "20261218T002945",
+     "valid_px": 194510,
+     "p2": 0.751,
+     "p98": 3.552,
+     "zstar": "zstar/ngs_coastal_maine_2022/ME_n445w0670.tif",
+     "zstar_bytes": 399023,
+     "zstar_built": "20261218T003058",
+     "zstar_p2": 0.315,
+     "zstar_p98": 1.413,
+     "zstar_tide_values": "732fef8a3fa53f4155876594f84286f80071764bad48fbd93446c93ac94f85f8",
+     "cite": [
+      "ngs_me2022"
+     ]
+    },
+    {
+     "path": "ngs_coastal_maine_2022/ME_n445w0675.tif",
+     "state": "ME",
+     "cell": "ME_n445w0675",
+     "bbox": [
+      -67.492123,
+      44.57631,
+      -66.999999,
+      44.979339
+     ],
+     "data_bbox": [
+      -67.492123,
+      44.57631,
+      -66.999999,
+      44.979339
+     ],
+     "px": 1.35,
+     "width": 40580,
+     "height": 46818,
+     "bytes": 35280947,
+     "built": "20261218T002853",
+     "valid_px": 6804742,
+     "p2": -0.721,
+     "p98": 5.707,
+     "zstar": "zstar/ngs_coastal_maine_2022/ME_n445w0675.tif",
+     "zstar_bytes": 15041453,
+     "zstar_built": "20261218T003137",
+     "zstar_p2": -0.326,
+     "zstar_p98": 2.331,
+     "zstar_tide_values": "732fef8a3fa53f4155876594f84286f80071764bad48fbd93446c93ac94f85f8",
+     "cite": [
+      "ngs_me2022"
+     ]
+    },
+    {
+     "path": "ngs_coastal_maine_2022/ME_n445w0680.tif",
+     "state": "ME",
+     "cell": "ME_n445w0680",
+     "bbox": [
+      -67.993646,
+      44.5,
+      -67.509344,
+      44.663053
+     ],
+     "data_bbox": [
+      -67.993646,
+      44.5,
+      -67.509344,
+      44.663053
+     ],
+     "px": 1.35,
+     "width": 39935,
+     "height": 18877,
+     "bytes": 46629454,
+     "built": "20261218T002825",
+     "valid_px": 9595568,
+     "p2": -0.034,
+     "p98": 4.328,
+     "zstar": "zstar/ngs_coastal_maine_2022/ME_n445w0680.tif",
+     "zstar_bytes": 20222563,
+     "zstar_built": "20261218T003131",
+     "zstar_p2": 0.013,
+     "zstar_p98": 2.501,
+     "zstar_tide_values": "732fef8a3fa53f4155876594f84286f80071764bad48fbd93446c93ac94f85f8",
+     "cite": [
+      "ngs_me2022"
+     ]
+    },
+    {
+     "path": "ngs_coastal_maine_2022/ME_n445w0685.tif",
+     "state": "ME",
+     "cell": "ME_n445w0685",
+     "bbox": [
+      -68.42175,
+      44.5,
+      -68.154077,
+      44.589992
+     ],
+     "data_bbox": [
+      -68.42175,
+      44.5,
+      -68.154077,
+      44.589992
+     ],
+     "px": 1.35,
+     "width": 22072,
+     "height": 10412,
+     "bytes": 6169517,
+     "built": "20261218T002935",
+     "valid_px": 1194472,
+     "p2": -0.546,
+     "p98": 3.725,
+     "zstar": "zstar/ngs_coastal_maine_2022/ME_n445w0685.tif",
+     "zstar_bytes": 2672682,
+     "zstar_built": "20261218T003116",
+     "zstar_p2": -0.28,
+     "zstar_p98": 2.289,
+     "zstar_tide_values": "732fef8a3fa53f4155876594f84286f80071764bad48fbd93446c93ac94f85f8",
+     "cite": [
+      "ngs_me2022"
+     ]
+    },
+    {
+     "path": "ngs_coastal_maine_2022/ME_n445w0690.tif",
+     "state": "ME",
+     "cell": "ME_n445w0690",
+     "bbox": [
+      -68.815898,
+      44.5,
+      -68.745014,
+      44.565503
+     ],
+     "data_bbox": [
+      -68.815898,
+      44.5,
+      -68.745014,
+      44.565503
+     ],
+     "px": 1.35,
+     "width": 5845,
+     "height": 7577,
+     "bytes": 355644,
+     "built": "20261218T002924",
+     "valid_px": 52684,
+     "p2": -0.254,
+     "p98": 6.79,
+     "zstar": "zstar/ngs_coastal_maine_2022/ME_n445w0690.tif",
+     "zstar_bytes": 167806,
+     "zstar_built": "20261218T003113",
+     "zstar_p2": -0.108,
+     "zstar_p98": 4.246,
+     "zstar_tide_values": "732fef8a3fa53f4155876594f84286f80071764bad48fbd93446c93ac94f85f8",
+     "cite": [
+      "ngs_me2022"
+     ]
+    },
+    {
+     "path": "ngs_coastal_maine_2022/ME_n450w0675.tif",
+     "state": "ME",
+     "cell": "ME_n450w0675",
+     "bbox": [
+      -67.121247,
+      45.016437,
+      -67.077492,
+      45.096057
+     ],
+     "data_bbox": [
+      -67.121247,
+      45.016437,
+      -67.077492,
+      45.096057
+     ],
+     "px": 1.35,
+     "width": 3608,
+     "height": 9294,
+     "bytes": 231182,
+     "built": "20261218T002946",
+     "valid_px": 28481,
+     "p2": 1.395,
+     "p98": 10.011,
+     "zstar": "zstar/ngs_coastal_maine_2022/ME_n450w0675.tif",
+     "zstar_bytes": 99866,
+     "zstar_built": "20261218T003115",
+     "zstar_p2": 0.508,
+     "zstar_p98": 3.507,
+     "zstar_tide_values": "732fef8a3fa53f4155876594f84286f80071764bad48fbd93446c93ac94f85f8",
+     "cite": [
+      "ngs_me2022"
+     ]
+    },
+    {
+     "path": "ngs_coastal_maine_2022/NH_n425w0710.tif",
+     "state": "NH",
+     "cell": "NH_n425w0710",
+     "bbox": [
+      -70.855811,
+      42.862843,
+      -70.747661,
+      43.0
+     ],
+     "data_bbox": [
+      -70.855811,
+      42.862843,
+      -70.747661,
+      43.0
+     ],
+     "px": 1.35,
+     "width": 8918,
+     "height": 15447,
+     "bytes": 58415194,
+     "built": "20261218T002728",
+     "valid_px": 14121519,
+     "p2": -0.317,
+     "p98": 1.77,
+     "zstar": "zstar/ngs_coastal_maine_2022/NH_n425w0710.tif",
+     "zstar_bytes": 25031998,
+     "zstar_built": "20261218T003133",
+     "zstar_p2": -0.184,
+     "zstar_p98": 1.44,
+     "zstar_tide_values": "4034bfa09b9bdb2fa5ab09dfe194cde3442facb3dc5814b7643d6cfc2bbc5056",
+     "cite": [
+      "ngs_me2022"
+     ]
+    },
+    {
+     "path": "ngs_coastal_maine_2022/NH_n430w0710.tif",
+     "state": "NH",
+     "cell": "NH_n430w0710",
+     "bbox": [
+      -70.927932,
+      43.0,
+      -70.71214,
+      43.208712
+     ],
+     "data_bbox": [
+      -70.927932,
+      43.0,
+      -70.71214,
+      43.208712
+     ],
+     "px": 1.35,
+     "width": 17794,
+     "height": 23572,
+     "bytes": 37368750,
+     "built": "20261217T232201",
+     "valid_px": 7729373,
+     "p2": -0.309,
+     "p98": 2.002,
+     "zstar": "zstar/ngs_coastal_maine_2022/NH_n430w0710.tif",
+     "zstar_bytes": 16578709,
+     "zstar_built": "20261217T232504",
+     "zstar_p2": -0.347,
+     "zstar_p98": 2.322,
+     "zstar_tide_values": "4034bfa09b9bdb2fa5ab09dfe194cde3442facb3dc5814b7643d6cfc2bbc5056",
+     "cite": [
+      "ngs_me2022"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "ngs_lis_2023",
+   "label": "2023 NOAA NGS topobathy lidar, Long Island Sound",
+   "short": "2023 NOAA NGS LIS",
+   "agency": "NOAA National Geodetic Survey",
+   "collected": [
+    "2023-03-05",
+    "2023-10-28"
+   ],
+   "native_res": "1 m",
+   "served_px": [
+    1.35
+   ],
+   "source_units": "m",
+   "vertical": {
+    "datum": "NAVD88",
+    "geoid": "GEOID18 (metadata)",
+    "units_served": "m"
+   },
+   "topobathy": true,
+   "roles": {
+    "CT": {
+     "role": "newer",
+     "cover_pct": 95.13,
+     "units_with_data": 2365
+    }
+   },
+   "cite": [
+    "ngs_lis2023"
+   ],
+   "reused": false,
+   "files": [
+    {
+     "path": "ngs_lis_2023/CT_n405w0740.tif",
+     "state": "CT",
+     "cell": "CT_n405w0740",
+     "bbox": [
+      -73.658481,
+      40.983883,
+      -73.607547,
+      40.994273
+     ],
+     "data_bbox": [
+      -73.658481,
+      40.983883,
+      -73.607547,
+      40.994273
+     ],
+     "px": 1.35,
+     "width": 4200,
+     "height": 1135,
+     "bytes": 421041,
+     "built": "20261218T002945",
+     "valid_px": 73647,
+     "p2": -1.462,
+     "p98": 2.416,
+     "zstar": "zstar/ngs_lis_2023/CT_n405w0740.tif",
+     "zstar_bytes": 188270,
+     "zstar_built": "20261218T003118",
+     "zstar_p2": -1.255,
+     "zstar_p98": 2.224,
+     "zstar_tide_values": "9a7f47d0df71060c9057d352e21f449d16f5cda6bfec9d9ba08736f0b31e008e",
+     "cite": [
+      "ngs_lis2023"
+     ]
+    },
+    {
+     "path": "ngs_lis_2023/CT_n410w0720.tif",
+     "state": "CT",
+     "cell": "CT_n410w0720",
+     "bbox": [
+      -71.994015,
+      41.322387,
+      -71.83191,
+      41.389066
+     ],
+     "data_bbox": [
+      -71.994015,
+      41.322387,
+      -71.83191,
+      41.389066
+     ],
+     "px": 1.35,
+     "width": 13367,
+     "height": 7325,
+     "bytes": 15360177,
+     "built": "20261217T232219",
+     "valid_px": 3158671,
+     "p2": -0.418,
+     "p98": 1.359,
+     "zstar": "zstar/ngs_lis_2023/CT_n410w0720.tif",
+     "zstar_bytes": 7187459,
+     "zstar_built": "20261217T232503",
+     "zstar_p2": -0.842,
+     "zstar_p98": 3.91,
+     "zstar_tide_values": "9a7f47d0df71060c9057d352e21f449d16f5cda6bfec9d9ba08736f0b31e008e",
+     "cite": [
+      "ngs_lis2023"
+     ]
+    },
+    {
+     "path": "ngs_lis_2023/CT_n410w0725.tif",
+     "state": "CT",
+     "cell": "CT_n410w0725",
+     "bbox": [
+      -72.500001,
+      41.260954,
+      -72.003026,
+      41.489888
+     ],
+     "data_bbox": [
+      -72.500001,
+      41.260954,
+      -72.003026,
+      41.489888
+     ],
+     "px": 1.35,
+     "width": 40980,
+     "height": 25157,
+     "bytes": 76785418,
+     "built": "20261218T002751",
+     "valid_px": 16793695,
+     "p2": -0.481,
+     "p98": 1.189,
+     "zstar": "zstar/ngs_lis_2023/CT_n410w0725.tif",
+     "zstar_bytes": 35882199,
+     "zstar_built": "20261218T003145",
+     "zstar_p2": -0.807,
+     "zstar_p98": 2.741,
+     "zstar_tide_values": "9a7f47d0df71060c9057d352e21f449d16f5cda6bfec9d9ba08736f0b31e008e",
+     "cite": [
+      "ngs_lis2023"
+     ]
+    },
+    {
+     "path": "ngs_lis_2023/CT_n410w0730.tif",
+     "state": "CT",
+     "cell": "CT_n410w0730",
+     "bbox": [
+      -72.995823,
+      41.228192,
+      -72.500001,
+      41.337777
+     ],
+     "data_bbox": [
+      -72.995823,
+      41.228192,
+      -72.500001,
+      41.337777
+     ],
+     "px": 1.35,
+     "width": 40885,
+     "height": 12025,
+     "bytes": 74821228,
+     "built": "20261218T002728",
+     "valid_px": 16544581,
+     "p2": -0.468,
+     "p98": 1.715,
+     "zstar": "zstar/ngs_lis_2023/CT_n410w0730.tif",
+     "zstar_bytes": 33312351,
+     "zstar_built": "20261218T003145",
+     "zstar_p2": -0.454,
+     "zstar_p98": 2.095,
+     "zstar_tide_values": "9a7f47d0df71060c9057d352e21f449d16f5cda6bfec9d9ba08736f0b31e008e",
+     "cite": [
+      "ngs_lis2023"
+     ]
+    },
+    {
+     "path": "ngs_lis_2023/CT_n410w0735.tif",
+     "state": "CT",
+     "cell": "CT_n410w0735",
+     "bbox": [
+      -73.4968,
+      41.035944,
+      -73.003888,
+      41.270754
+     ],
+     "data_bbox": [
+      -73.4968,
+      41.035944,
+      -73.003888,
+      41.270754
+     ],
+     "px": 1.35,
+     "width": 40645,
+     "height": 25715,
+     "bytes": 48333050,
+     "built": "20261218T002832",
+     "valid_px": 10219378,
+     "p2": -0.623,
+     "p98": 1.684,
+     "zstar": "zstar/ngs_lis_2023/CT_n410w0735.tif",
+     "zstar_bytes": 21136782,
+     "zstar_built": "20261218T003159",
+     "zstar_p2": -0.549,
+     "zstar_p98": 1.67,
+     "zstar_tide_values": "9a7f47d0df71060c9057d352e21f449d16f5cda6bfec9d9ba08736f0b31e008e",
+     "cite": [
+      "ngs_lis2023"
+     ]
+    },
+    {
+     "path": "ngs_lis_2023/CT_n410w0740.tif",
+     "state": "CT",
+     "cell": "CT_n410w0740",
+     "bbox": [
+      -73.643916,
+      41.000552,
+      -73.500669,
+      41.06244
+     ],
+     "data_bbox": [
+      -73.643916,
+      41.000552,
+      -73.500669,
+      41.06244
+     ],
+     "px": 1.35,
+     "width": 11812,
+     "height": 6765,
+     "bytes": 3303062,
+     "built": "20261218T002942",
+     "valid_px": 499075,
+     "p2": -0.716,
+     "p98": 2.212,
+     "zstar": "zstar/ngs_lis_2023/CT_n410w0740.tif",
+     "zstar_bytes": 1418673,
+     "zstar_built": "20261218T003137",
+     "zstar_p2": -0.598,
+     "zstar_p98": 2.096,
+     "zstar_tide_values": "9a7f47d0df71060c9057d352e21f449d16f5cda6bfec9d9ba08736f0b31e008e",
+     "cite": [
+      "ngs_lis2023"
+     ]
+    },
+    {
+     "path": "ngs_lis_2023/CT_n415w0725.tif",
+     "state": "CT",
+     "cell": "CT_n415w0725",
+     "bbox": [
+      -72.087068,
+      41.53188,
+      -72.086655,
+      41.532207
+     ],
+     "data_bbox": [
+      -72.087068,
+      41.53188,
+      -72.086655,
+      41.532207
+     ],
+     "px": 1.35,
+     "width": 34,
+     "height": 36,
+     "bytes": 5659,
+     "built": "20261218T002947",
+     "valid_px": 908,
+     "p2": -0.212,
+     "p98": 0.898,
+     "zstar": "zstar/ngs_lis_2023/CT_n415w0725.tif",
+     "zstar_bytes": 3037,
+     "zstar_built": "20261218T003139",
+     "zstar_p2": -0.487,
+     "zstar_p98": 2.588,
+     "zstar_tide_values": "9a7f47d0df71060c9057d352e21f449d16f5cda6bfec9d9ba08736f0b31e008e",
+     "cite": [
+      "ngs_lis2023"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "ct_2023",
+   "label": "2023 Connecticut statewide lidar (CT State GIS Office)",
+   "short": "2023 CT statewide",
+   "agency": "CT State GIS Office / Dewberry; NOAA Office for Coastal Management copy (DAV 10316)",
+   "collected": [
+    "2023-03-22",
+    "2023-05-07"
+   ],
+   "native_res": "0.5 m (NOAA copy)",
+   "served_px": [
+    0.675
+   ],
+   "source_units": "m",
+   "vertical": {
+    "datum": "NAVD88",
+    "geoid": "GEOID18 (InPort and WESM; the tile headers say GEOID12B)",
+    "units_served": "m"
+   },
+   "topobathy": false,
+   "roles": {
+    "CT": {
+     "role": "primary",
+     "cover_pct": 99.97,
+     "units_with_data": 2499
+    }
+   },
+   "cite": [
+    "ct2023_state",
+    "ct2023_noaa"
+   ],
+   "reused": false,
+   "files": [
+    {
+     "path": "ct_2023/CT_n405w0740.tif",
+     "state": "CT",
+     "cell": "CT_n405w0740",
+     "bbox": [
+      -73.658475,
+      40.983883,
+      -73.607553,
+      40.994278
+     ],
+     "data_bbox": [
+      -73.658475,
+      40.983883,
+      -73.607553,
+      40.994278
+     ],
+     "px": 0.675,
+     "width": 8398,
+     "height": 2271,
+     "bytes": 1218220,
+     "built": "20261218T002944",
+     "valid_px": 294670,
+     "p2": -1.159,
+     "p98": 2.528,
+     "zstar": "zstar/ct_2023/CT_n405w0740.tif",
+     "zstar_bytes": 507289,
+     "zstar_built": "20261218T002950",
+     "zstar_p2": -0.982,
+     "zstar_p98": 2.324,
+     "zstar_tide_values": "9a7f47d0df71060c9057d352e21f449d16f5cda6bfec9d9ba08736f0b31e008e",
+     "cite": [
+      "ct2023_state",
+      "ct2023_noaa"
+     ]
+    },
+    {
+     "path": "ct_2023/CT_n410w0720.tif",
+     "state": "CT",
+     "cell": "CT_n410w0720",
+     "bbox": [
+      -71.994021,
+      41.322392,
+      -71.831904,
+      41.389071
+     ],
+     "data_bbox": [
+      -71.994021,
+      41.322392,
+      -71.831904,
+      41.389071
+     ],
+     "px": 0.675,
+     "width": 26736,
+     "height": 14650,
+     "bytes": 54981290,
+     "built": "20261217T232207",
+     "valid_px": 12658992,
+     "p2": -0.377,
+     "p98": 1.356,
+     "zstar": "zstar/ct_2023/CT_n410w0720.tif",
+     "zstar_bytes": 24634214,
+     "zstar_built": "20261217T232508",
+     "zstar_p2": -0.736,
+     "zstar_p98": 3.903,
+     "zstar_tide_values": "9a7f47d0df71060c9057d352e21f449d16f5cda6bfec9d9ba08736f0b31e008e",
+     "cite": [
+      "ct2023_state",
+      "ct2023_noaa"
+     ]
+    },
+    {
+     "path": "ct_2023/CT_n410w0725.tif",
+     "state": "CT",
+     "cell": "CT_n410w0725",
+     "bbox": [
+      -72.500001,
+      41.26095,
+      -72.003032,
+      41.489888
+     ],
+     "data_bbox": [
+      -72.500001,
+      41.26095,
+      -72.003032,
+      41.489888
+     ],
+     "px": 0.675,
+     "width": 81959,
+     "height": 50315,
+     "bytes": 278865368,
+     "built": "20261218T002349",
+     "valid_px": 67591794,
+     "p2": -0.43,
+     "p98": 1.109,
+     "zstar": "zstar/ct_2023/CT_n410w0725.tif",
+     "zstar_bytes": 122103749,
+     "zstar_built": "20261218T003140",
+     "zstar_p2": -0.688,
+     "zstar_p98": 2.74,
+     "zstar_tide_values": "9a7f47d0df71060c9057d352e21f449d16f5cda6bfec9d9ba08736f0b31e008e",
+     "cite": [
+      "ct2023_state",
+      "ct2023_noaa"
+     ]
+    },
+    {
+     "path": "ct_2023/CT_n410w0730.tif",
+     "state": "CT",
+     "cell": "CT_n410w0730",
+     "bbox": [
+      -72.995823,
+      41.228192,
+      -72.500001,
+      41.372969
+     ],
+     "data_bbox": [
+      -72.995823,
+      41.228192,
+      -72.500001,
+      41.372969
+     ],
+     "px": 0.675,
+     "width": 81770,
+     "height": 31782,
+     "bytes": 307272675,
+     "built": "20261218T002336",
+     "valid_px": 75160897,
+     "p2": -0.428,
+     "p98": 1.725,
+     "zstar": "zstar/ct_2023/CT_n410w0730.tif",
+     "zstar_bytes": 127209214,
+     "zstar_built": "20261218T003116",
+     "zstar_p2": -0.41,
+     "zstar_p98": 2.091,
+     "zstar_tide_values": "9a7f47d0df71060c9057d352e21f449d16f5cda6bfec9d9ba08736f0b31e008e",
+     "cite": [
+      "ct2023_state",
+      "ct2023_noaa"
+     ]
+    },
+    {
+     "path": "ct_2023/CT_n410w0735.tif",
+     "state": "CT",
+     "cell": "CT_n410w0735",
+     "bbox": [
+      -73.496807,
+      41.03594,
+      -73.003888,
+      41.281495
+     ],
+     "data_bbox": [
+      -73.496807,
+      41.03594,
+      -73.003888,
+      41.281495
+     ],
+     "px": 0.675,
+     "width": 81291,
+     "height": 53788,
+     "bytes": 173223580,
+     "built": "20261218T002603",
+     "valid_px": 41133072,
+     "p2": -0.653,
+     "p98": 1.755,
+     "zstar": "zstar/ct_2023/CT_n410w0735.tif",
+     "zstar_bytes": 70344662,
+     "zstar_built": "20261218T003107",
+     "zstar_p2": -0.576,
+     "zstar_p98": 1.747,
+     "zstar_tide_values": "9a7f47d0df71060c9057d352e21f449d16f5cda6bfec9d9ba08736f0b31e008e",
+     "cite": [
+      "ct2023_state",
+      "ct2023_noaa"
+     ]
+    },
+    {
+     "path": "ct_2023/CT_n410w0740.tif",
+     "state": "CT",
+     "cell": "CT_n410w0740",
+     "bbox": [
+      -73.643922,
+      41.000548,
+      -73.500663,
+      41.062444
+     ],
+     "data_bbox": [
+      -73.643922,
+      41.000548,
+      -73.500663,
+      41.062444
+     ],
+     "px": 0.675,
+     "width": 23626,
+     "height": 13532,
+     "bytes": 10550513,
+     "built": "20261218T002926",
+     "valid_px": 1998867,
+     "p2": -0.718,
+     "p98": 2.329,
+     "zstar": "zstar/ct_2023/CT_n410w0740.tif",
+     "zstar_bytes": 4404719,
+     "zstar_built": "20261218T002953",
+     "zstar_p2": -0.594,
+     "zstar_p98": 2.203,
+     "zstar_tide_values": "9a7f47d0df71060c9057d352e21f449d16f5cda6bfec9d9ba08736f0b31e008e",
+     "cite": [
+      "ct2023_state",
+      "ct2023_noaa"
+     ]
+    },
+    {
+     "path": "ct_2023/CT_n415w0725.tif",
+     "state": "CT",
+     "cell": "CT_n415w0725",
+     "bbox": [
+      -72.087068,
+      41.53188,
+      -72.086649,
+      41.532207
+     ],
+     "data_bbox": [
+      -72.087068,
+      41.53188,
+      -72.086649,
+      41.532207
+     ],
+     "px": 0.675,
+     "width": 69,
+     "height": 72,
+     "bytes": 15075,
+     "built": "20261218T002946",
+     "valid_px": 3647,
+     "p2": -0.201,
+     "p98": 0.963,
+     "zstar": "zstar/ct_2023/CT_n415w0725.tif",
+     "zstar_bytes": 7707,
+     "zstar_built": "20261218T002949",
+     "zstar_p2": -0.459,
+     "zstar_p98": 2.774,
+     "zstar_tide_values": "9a7f47d0df71060c9057d352e21f449d16f5cda6bfec9d9ba08736f0b31e008e",
+     "cite": [
+      "ct2023_state",
+      "ct2023_noaa"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "usgs_me_midcoast_2021_b21",
+   "label": "2021-22 USGS 3DEP Maine Midcoast",
+   "short": "2021-22 USGS 3DEP ME mid",
+   "agency": "USGS 3DEP (NV5 Geospatial)",
+   "collected": [
+    "2021-05-09",
+    "2022-05-11"
+   ],
+   "native_res": "1 m product",
+   "served_px": [
+    1.35
+   ],
+   "source_units": "m",
+   "vertical": {
+    "datum": "NAVD88",
+    "geoid": "GEOID18",
+    "units_served": "m"
+   },
+   "topobathy": false,
+   "roles": {
+    "ME": {
+     "role": "primary",
+     "cover_pct": 30.68,
+     "units_with_data": 2017
+    }
+   },
+   "cite": [
+    "usgs_me2021_1m"
+   ],
+   "reused": false,
+   "files": [
+    {
+     "path": "usgs_me_midcoast_2021_b21/ME_n435w0695.tif",
+     "state": "ME",
+     "cell": "ME_n435w0695",
+     "bbox": [
+      -69.352723,
+      43.876007,
+      -69.056963,
+      44.000003
+     ],
+     "data_bbox": [
+      -69.352723,
+      43.876007,
+      -69.056963,
+      44.000003
+     ],
+     "px": 1.35,
+     "width": 24388,
+     "height": 14199,
+     "bytes": 4120657,
+     "built": "20261218T002944",
+     "valid_px": 802456,
+     "p2": -0.934,
+     "p98": 4.457,
+     "zstar": "zstar/usgs_me_midcoast_2021_b21/ME_n435w0695.tif",
+     "zstar_bytes": 1802133,
+     "zstar_built": "20261218T003304",
+     "zstar_p2": -0.691,
+     "zstar_p98": 3.251,
+     "zstar_tide_values": "732fef8a3fa53f4155876594f84286f80071764bad48fbd93446c93ac94f85f8",
+     "cite": [
+      "usgs_me2021_1m"
+     ]
+    },
+    {
+     "path": "usgs_me_midcoast_2021_b21/ME_n440w0680.tif",
+     "state": "ME",
+     "cell": "ME_n440w0680",
+     "bbox": [
+      -67.993245,
+      44.387843,
+      -67.518585,
+      44.5
+     ],
+     "data_bbox": [
+      -67.993245,
+      44.387843,
+      -67.518585,
+      44.5
+     ],
+     "px": 1.35,
+     "width": 39140,
+     "height": 12954,
+     "bytes": 8480973,
+     "built": "20261218T002937",
+     "valid_px": 1502721,
+     "p2": -0.287,
+     "p98": 5.52,
+     "zstar": "zstar/usgs_me_midcoast_2021_b21/ME_n440w0680.tif",
+     "zstar_bytes": 3608174,
+     "zstar_built": "20261218T003314",
+     "zstar_p2": -0.134,
+     "zstar_p98": 3.27,
+     "zstar_tide_values": "732fef8a3fa53f4155876594f84286f80071764bad48fbd93446c93ac94f85f8",
+     "cite": [
+      "usgs_me2021_1m"
+     ]
+    },
+    {
+     "path": "usgs_me_midcoast_2021_b21/ME_n440w0685.tif",
+     "state": "ME",
+     "cell": "ME_n440w0685",
+     "bbox": [
+      -68.498091,
+      44.106466,
+      -68.002996,
+      44.5
+     ],
+     "data_bbox": [
+      -68.498091,
+      44.106466,
+      -68.002996,
+      44.5
+     ],
+     "px": 1.35,
+     "width": 40825,
+     "height": 45344,
+     "bytes": 19748484,
+     "built": "20261218T002920",
+     "valid_px": 3701292,
+     "p2": 0.24,
+     "p98": 3.703,
+     "zstar": "zstar/usgs_me_midcoast_2021_b21/ME_n440w0685.tif",
+     "zstar_bytes": 8383944,
+     "zstar_built": "20261218T003336",
+     "zstar_p2": 0.192,
+     "zstar_p98": 2.4,
+     "zstar_tide_values": "732fef8a3fa53f4155876594f84286f80071764bad48fbd93446c93ac94f85f8",
+     "cite": [
+      "usgs_me2021_1m"
+     ]
+    },
+    {
+     "path": "usgs_me_midcoast_2021_b21/ME_n440w0690.tif",
+     "state": "ME",
+     "cell": "ME_n440w0690",
+     "bbox": [
+      -68.995866,
+      44.021014,
+      -68.50453,
+      44.5
+     ],
+     "data_bbox": [
+      -68.995866,
+      44.021014,
+      -68.50453,
+      44.5
+     ],
+     "px": 1.35,
+     "width": 40515,
+     "height": 55150,
+     "bytes": 17673078,
+     "built": "20261218T002930",
+     "valid_px": 2845619,
+     "p2": -0.2,
+     "p98": 4.724,
+     "zstar": "zstar/usgs_me_midcoast_2021_b21/ME_n440w0690.tif",
+     "zstar_bytes": 7507535,
+     "zstar_built": "20261218T003347",
+     "zstar_p2": -0.075,
+     "zstar_p98": 3.198,
+     "zstar_tide_values": "732fef8a3fa53f4155876594f84286f80071764bad48fbd93446c93ac94f85f8",
+     "cite": [
+      "usgs_me2021_1m"
+     ]
+    },
+    {
+     "path": "usgs_me_midcoast_2021_b21/ME_n440w0695.tif",
+     "state": "ME",
+     "cell": "ME_n440w0695",
+     "bbox": [
+      -69.311151,
+      44.000003,
+      -69.007327,
+      44.450909
+     ],
+     "data_bbox": [
+      -69.311151,
+      44.000003,
+      -69.007327,
+      44.450909
+     ],
+     "px": 1.35,
+     "width": 25053,
+     "height": 51886,
+     "bytes": 12255949,
+     "built": "20261218T002925",
+     "valid_px": 2567093,
+     "p2": -0.117,
+     "p98": 4.404,
+     "zstar": "zstar/usgs_me_midcoast_2021_b21/ME_n440w0695.tif",
+     "zstar_bytes": 5328232,
+     "zstar_built": "20261218T003333",
+     "zstar_p2": -0.071,
+     "zstar_p98": 3.147,
+     "zstar_tide_values": "732fef8a3fa53f4155876594f84286f80071764bad48fbd93446c93ac94f85f8",
+     "cite": [
+      "usgs_me2021_1m"
+     ]
+    },
+    {
+     "path": "usgs_me_midcoast_2021_b21/ME_n445w0670.tif",
+     "state": "ME",
+     "cell": "ME_n445w0670",
+     "bbox": [
+      -66.999999,
+      44.813735,
+      -66.984779,
+      44.91688
+     ],
+     "data_bbox": [
+      -66.999999,
+      44.813735,
+      -66.984779,
+      44.91688
+     ],
+     "px": 1.35,
+     "width": 1255,
+     "height": 12000,
+     "bytes": 915047,
+     "built": "20261218T002945",
+     "valid_px": 197059,
+     "p2": 0.728,
+     "p98": 3.442,
+     "zstar": "zstar/usgs_me_midcoast_2021_b21/ME_n445w0670.tif",
+     "zstar_bytes": 379420,
+     "zstar_built": "20261218T003336",
+     "zstar_p2": 0.305,
+     "zstar_p98": 1.371,
+     "zstar_tide_values": "732fef8a3fa53f4155876594f84286f80071764bad48fbd93446c93ac94f85f8",
+     "cite": [
+      "usgs_me2021_1m"
+     ]
+    },
+    {
+     "path": "usgs_me_midcoast_2021_b21/ME_n445w0675.tif",
+     "state": "ME",
+     "cell": "ME_n445w0675",
+     "bbox": [
+      -67.492123,
+      44.57631,
+      -66.999999,
+      44.979339
+     ],
+     "data_bbox": [
+      -67.492123,
+      44.57631,
+      -66.999999,
+      44.979339
+     ],
+     "px": 1.35,
+     "width": 40580,
+     "height": 46818,
+     "bytes": 34922068,
+     "built": "20261218T002851",
+     "valid_px": 6895376,
+     "p2": -0.809,
+     "p98": 5.648,
+     "zstar": "zstar/usgs_me_midcoast_2021_b21/ME_n445w0675.tif",
+     "zstar_bytes": 14546873,
+     "zstar_built": "20261218T003410",
+     "zstar_p2": -0.361,
+     "zstar_p98": 2.302,
+     "zstar_tide_values": "732fef8a3fa53f4155876594f84286f80071764bad48fbd93446c93ac94f85f8",
+     "cite": [
+      "usgs_me2021_1m"
+     ]
+    },
+    {
+     "path": "usgs_me_midcoast_2021_b21/ME_n445w0680.tif",
+     "state": "ME",
+     "cell": "ME_n445w0680",
+     "bbox": [
+      -67.993646,
+      44.5,
+      -67.509344,
+      44.663053
+     ],
+     "data_bbox": [
+      -67.993646,
+      44.5,
+      -67.509344,
+      44.663053
+     ],
+     "px": 1.35,
+     "width": 39935,
+     "height": 18877,
+     "bytes": 48019965,
+     "built": "20261218T002803",
+     "valid_px": 10086393,
+     "p2": -0.082,
+     "p98": 4.291,
+     "zstar": "zstar/usgs_me_midcoast_2021_b21/ME_n445w0680.tif",
+     "zstar_bytes": 20457297,
+     "zstar_built": "20261218T003402",
+     "zstar_p2": -0.015,
+     "zstar_p98": 2.48,
+     "zstar_tide_values": "732fef8a3fa53f4155876594f84286f80071764bad48fbd93446c93ac94f85f8",
+     "cite": [
+      "usgs_me2021_1m"
+     ]
+    },
+    {
+     "path": "usgs_me_midcoast_2021_b21/ME_n445w0685.tif",
+     "state": "ME",
+     "cell": "ME_n445w0685",
+     "bbox": [
+      -68.42175,
+      44.5,
+      -68.154077,
+      44.589992
+     ],
+     "data_bbox": [
+      -68.42175,
+      44.5,
+      -68.154077,
+      44.589992
+     ],
+     "px": 1.35,
+     "width": 22072,
+     "height": 10412,
+     "bytes": 6133566,
+     "built": "20261218T002936",
+     "valid_px": 1199660,
+     "p2": -0.477,
+     "p98": 3.669,
+     "zstar": "zstar/usgs_me_midcoast_2021_b21/ME_n445w0685.tif",
+     "zstar_bytes": 2619263,
+     "zstar_built": "20261218T003353",
+     "zstar_p2": -0.239,
+     "zstar_p98": 2.254,
+     "zstar_tide_values": "732fef8a3fa53f4155876594f84286f80071764bad48fbd93446c93ac94f85f8",
+     "cite": [
+      "usgs_me2021_1m"
+     ]
+    },
+    {
+     "path": "usgs_me_midcoast_2021_b21/ME_n445w0690.tif",
+     "state": "ME",
+     "cell": "ME_n445w0690",
+     "bbox": [
+      -68.87161,
+      44.5,
+      -68.745014,
+      44.693778
+     ],
+     "data_bbox": [
+      -68.87161,
+      44.5,
+      -68.745014,
+      44.693778
+     ],
+     "px": 1.35,
+     "width": 10439,
+     "height": 22440,
+     "bytes": 9543777,
+     "built": "20261217T232218",
+     "valid_px": 2084492,
+     "p2": -0.453,
+     "p98": 3.374,
+     "zstar": "zstar/usgs_me_midcoast_2021_b21/ME_n445w0690.tif",
+     "zstar_bytes": 4079663,
+     "zstar_built": "20261217T232509",
+     "zstar_p2": -0.218,
+     "zstar_p98": 1.984,
+     "zstar_tide_values": "732fef8a3fa53f4155876594f84286f80071764bad48fbd93446c93ac94f85f8",
+     "cite": [
+      "usgs_me2021_1m"
+     ]
+    },
+    {
+     "path": "usgs_me_midcoast_2021_b21/ME_n450w0675.tif",
+     "state": "ME",
+     "cell": "ME_n450w0675",
+     "bbox": [
+      -67.079384,
+      45.016437,
+      -67.077492,
+      45.017842
+     ],
+     "data_bbox": [
+      -67.079384,
+      45.016437,
+      -67.077492,
+      45.017842
+     ],
+     "px": 1.35,
+     "width": 156,
+     "height": 164,
+     "bytes": 49949,
+     "built": "20261218T002946",
+     "valid_px": 14445,
+     "p2": 1.331,
+     "p98": 5.754,
+     "zstar": "zstar/usgs_me_midcoast_2021_b21/ME_n450w0675.tif",
+     "zstar_bytes": 21890,
+     "zstar_built": "20261218T003356",
+     "zstar_p2": 0.487,
+     "zstar_p98": 2.047,
+     "zstar_tide_values": "732fef8a3fa53f4155876594f84286f80071764bad48fbd93446c93ac94f85f8",
+     "cite": [
+      "usgs_me2021_1m"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "usgs_me_southcentral_b22",
+   "label": "2022 USGS 3DEP Maine South Central",
+   "short": "2022 USGS 3DEP ME",
+   "agency": "USGS 3DEP (NV5 Geospatial)",
+   "collected": [
+    "2022-04-07",
+    "2022-04-21"
+   ],
+   "native_res": "1 m product",
+   "served_px": [
+    1.35
+   ],
+   "source_units": "m",
+   "vertical": {
+    "datum": "NAVD88",
+    "geoid": "GEOID18",
+    "units_served": "m"
+   },
+   "topobathy": false,
+   "roles": {
+    "ME": {
+     "role": "primary",
+     "cover_pct": 0.23,
+     "units_with_data": 5
+    }
+   },
+   "cite": [
+    "usgs_me2022sc_1m"
+   ],
+   "reused": false,
+   "files": [
+    {
+     "path": "usgs_me_southcentral_b22/ME_n430w0710.tif",
+     "state": "ME",
+     "cell": "ME_n430w0710",
+     "bbox": [
+      -70.733544,
+      43.182136,
+      -70.726256,
+      43.184064
+     ],
+     "data_bbox": [
+      -70.733544,
+      43.182136,
+      -70.726256,
+      43.184064
+     ],
+     "px": 1.35,
+     "width": 601,
+     "height": 218,
+     "bytes": 297171,
+     "built": "20261217T232212",
+     "valid_px": 76393,
+     "p2": 0.695,
+     "p98": 1.814,
+     "zstar": "zstar/usgs_me_southcentral_b22/ME_n430w0710.tif",
+     "zstar_bytes": 136311,
+     "zstar_built": "20261217T232508",
+     "zstar_p2": 0.587,
+     "zstar_p98": 1.488,
+     "zstar_tide_values": "732fef8a3fa53f4155876594f84286f80071764bad48fbd93446c93ac94f85f8",
+     "cite": [
+      "usgs_me2022sc_1m"
+     ]
+    },
+    {
+     "path": "usgs_me_southcentral_b22/ME_n435w0705.tif",
+     "state": "ME",
+     "cell": "ME_n435w0705",
+     "bbox": [
+      -70.154007,
+      43.824259,
+      -70.144208,
+      43.831897
+     ],
+     "data_bbox": [
+      -70.154007,
+      43.824259,
+      -70.144208,
+      43.831897
+     ],
+     "px": 1.35,
+     "width": 808,
+     "height": 873,
+     "bytes": 630794,
+     "built": "20261218T002807",
+     "valid_px": 151970,
+     "p2": -0.677,
+     "p98": 4.049,
+     "zstar": "zstar/usgs_me_southcentral_b22/ME_n435w0705.tif",
+     "zstar_bytes": 280076,
+     "zstar_built": "20261218T003358",
+     "zstar_p2": -0.456,
+     "zstar_p98": 2.949,
+     "zstar_tide_values": "732fef8a3fa53f4155876594f84286f80071764bad48fbd93446c93ac94f85f8",
+     "cite": [
+      "usgs_me2022sc_1m"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "usgs_ma_centraleastern_2021_b21",
+   "label": "2021 USGS 3DEP Massachusetts Central/Eastern (QL1)",
+   "short": "2021 USGS 3DEP MA",
+   "agency": "USGS 3DEP (NV5 Geospatial)",
+   "collected": [
+    "2021-03-20",
+    "2021-04-24"
+   ],
+   "native_res": "0.5 m OPR",
+   "served_px": [
+    0.675
+   ],
+   "source_units": "m",
+   "vertical": {
+    "datum": "NAVD88",
+    "geoid": "GEOID18",
+    "units_served": "m"
+   },
+   "topobathy": false,
+   "roles": {
+    "MA": {
+     "role": "primary",
+     "cover_pct": 97.98,
+     "units_with_data": 6391
+    }
+   },
+   "cite": [
+    "usgs_ma2021_opr"
+   ],
+   "reused": false,
+   "files": [
+    {
+     "path": "usgs_ma_centraleastern_2021_b21/MA_n410w0705.tif",
+     "state": "MA",
+     "cell": "MA_n410w0705",
+     "bbox": [
+      -70.499998,
+      41.350769,
+      -70.447196,
+      41.414632
+     ],
+     "data_bbox": [
+      -70.499998,
+      41.350769,
+      -70.447196,
+      41.414632
+     ],
+     "px": 0.675,
+     "width": 8708,
+     "height": 14037,
+     "bytes": 21821707,
+     "built": "20261218T002844",
+     "valid_px": 5419402,
+     "p2": 0.02,
+     "p98": 2.136,
+     "zstar": "zstar/usgs_ma_centraleastern_2021_b21/MA_n410w0705.tif",
+     "zstar_bytes": 10451762,
+     "zstar_built": "20261218T003156",
+     "zstar_p2": 0.399,
+     "zstar_p98": 8.082,
+     "zstar_tide_values": "09ce1a9079978c0c7ed3ee54e9583ae78efc397896c1a73969a4f25a97b65a2b",
+     "cite": [
+      "usgs_ma2021_opr"
+     ]
+    },
+    {
+     "path": "usgs_ma_centraleastern_2021_b21/MA_n410w0710.tif",
+     "state": "MA",
+     "cell": "MA_n410w0710",
+     "bbox": [
+      -70.944625,
+      41.309653,
+      -70.499998,
+      41.499998
+     ],
+     "data_bbox": [
+      -70.944625,
+      41.309653,
+      -70.499998,
+      41.499998
+     ],
+     "px": 0.675,
+     "width": 73327,
+     "height": 41852,
+     "bytes": 50317447,
+     "built": "20261218T002840",
+     "valid_px": 11270543,
+     "p2": -0.349,
+     "p98": 2.142,
+     "zstar": "zstar/usgs_ma_centraleastern_2021_b21/MA_n410w0710.tif",
+     "zstar_bytes": 23349150,
+     "zstar_built": "20261218T003237",
+     "zstar_p2": -0.81,
+     "zstar_p98": 5.937,
+     "zstar_tide_values": "09ce1a9079978c0c7ed3ee54e9583ae78efc397896c1a73969a4f25a97b65a2b",
+     "cite": [
+      "usgs_ma2021_opr"
+     ]
+    },
+    {
+     "path": "usgs_ma_centraleastern_2021_b21/MA_n415w0700.tif",
+     "state": "MA",
+     "cell": "MA_n415w0700",
+     "bbox": [
+      -69.999997,
+      41.603269,
+      -69.929877,
+      41.916665
+     ],
+     "data_bbox": [
+      -69.999997,
+      41.603269,
+      -69.929877,
+      41.916665
+     ],
+     "px": 0.675,
+     "width": 11564,
+     "height": 69288,
+     "bytes": 195686630,
+     "built": "20261218T002452",
+     "valid_px": 49506420,
+     "p2": -0.474,
+     "p98": 1.921,
+     "zstar": "zstar/usgs_ma_centraleastern_2021_b21/MA_n415w0700.tif",
+     "zstar_bytes": 77439284,
+     "zstar_built": "20261218T003257",
+     "zstar_p2": -0.414,
+     "zstar_p98": 1.726,
+     "zstar_tide_values": "09ce1a9079978c0c7ed3ee54e9583ae78efc397896c1a73969a4f25a97b65a2b",
+     "cite": [
+      "usgs_ma2021_opr"
+     ]
+    },
+    {
+     "path": "usgs_ma_centraleastern_2021_b21/MA_n415w0705.tif",
+     "state": "MA",
+     "cell": "MA_n415w0705",
+     "bbox": [
+      -70.499998,
+      41.552221,
+      -69.999997,
+      41.999998
+     ],
+     "data_bbox": [
+      -70.499998,
+      41.552221,
+      -69.999997,
+      41.999998
+     ],
+     "px": 0.675,
+     "width": 82459,
+     "height": 99023,
+     "bytes": 629463765,
+     "built": "20261218T002718",
+     "valid_px": 159782543,
+     "p2": -0.7,
+     "p98": 1.957,
+     "zstar": "zstar/usgs_ma_centraleastern_2021_b21/MA_n415w0705.tif",
+     "zstar_bytes": 249703194,
+     "zstar_built": "20261218T003536",
+     "zstar_p2": -0.573,
+     "zstar_p98": 1.963,
+     "zstar_tide_values": "09ce1a9079978c0c7ed3ee54e9583ae78efc397896c1a73969a4f25a97b65a2b",
+     "cite": [
+      "usgs_ma2021_opr"
+     ]
+    },
+    {
+     "path": "usgs_ma_centraleastern_2021_b21/MA_n415w0710.tif",
+     "state": "MA",
+     "cell": "MA_n415w0710",
+     "bbox": [
+      -70.999998,
+      41.499998,
+      -70.499998,
+      41.999998
+     ],
+     "data_bbox": [
+      -70.999998,
+      41.499998,
+      -70.499998,
+      41.999998
+     ],
+     "px": 0.675,
+     "width": 82459,
+     "height": 110527,
+     "bytes": 327523489,
+     "built": "20261218T002611",
+     "valid_px": 75935840,
+     "p2": -0.471,
+     "p98": 1.698,
+     "zstar": "zstar/usgs_ma_centraleastern_2021_b21/MA_n415w0710.tif",
+     "zstar_bytes": 140630540,
+     "zstar_built": "20261218T003455",
+     "zstar_p2": -0.945,
+     "zstar_p98": 2.687,
+     "zstar_tide_values": "09ce1a9079978c0c7ed3ee54e9583ae78efc397896c1a73969a4f25a97b65a2b",
+     "cite": [
+      "usgs_ma2021_opr"
+     ]
+    },
+    {
+     "path": "usgs_ma_centraleastern_2021_b21/MA_n415w0715.tif",
+     "state": "MA",
+     "cell": "MA_n415w0715",
+     "bbox": [
+      -71.226511,
+      41.500094,
+      -70.999998,
+      41.819799
+     ],
+     "data_bbox": [
+      -71.226511,
+      41.500094,
+      -70.999998,
+      41.819799
+     ],
+     "px": 0.675,
+     "width": 37356,
+     "height": 70573,
+     "bytes": 122333917,
+     "built": "20261218T002535",
+     "valid_px": 29450575,
+     "p2": -0.758,
+     "p98": 1.535,
+     "zstar": "zstar/usgs_ma_centraleastern_2021_b21/MA_n415w0715.tif",
+     "zstar_bytes": 53207890,
+     "zstar_built": "20261218T003305",
+     "zstar_p2": -0.937,
+     "zstar_p98": 2.744,
+     "zstar_tide_values": "09ce1a9079978c0c7ed3ee54e9583ae78efc397896c1a73969a4f25a97b65a2b",
+     "cite": [
+      "usgs_ma2021_opr"
+     ]
+    },
+    {
+     "path": "usgs_ma_centraleastern_2021_b21/MA_n420w0705.tif",
+     "state": "MA",
+     "cell": "MA_n420w0705",
+     "bbox": [
+      -70.240881,
+      41.999998,
+      -70.021311,
+      42.071515
+     ],
+     "data_bbox": [
+      -70.240881,
+      41.999998,
+      -70.021311,
+      42.071515
+     ],
+     "px": 0.675,
+     "width": 36211,
+     "height": 15880,
+     "bytes": 52070060,
+     "built": "20261217T232205",
+     "valid_px": 13003231,
+     "p2": -0.081,
+     "p98": 1.651,
+     "zstar": "zstar/usgs_ma_centraleastern_2021_b21/MA_n420w0705.tif",
+     "zstar_bytes": 19525035,
+     "zstar_built": "20261217T232515",
+     "zstar_p2": 0.047,
+     "zstar_p98": 1.349,
+     "zstar_tide_values": "09ce1a9079978c0c7ed3ee54e9583ae78efc397896c1a73969a4f25a97b65a2b",
+     "cite": [
+      "usgs_ma2021_opr"
+     ]
+    },
+    {
+     "path": "usgs_ma_centraleastern_2021_b21/MA_n420w0710.tif",
+     "state": "MA",
+     "cell": "MA_n420w0710",
+     "bbox": [
+      -70.999998,
+      41.999998,
+      -70.602006,
+      42.499998
+     ],
+     "data_bbox": [
+      -70.999998,
+      41.999998,
+      -70.602006,
+      42.499998
+     ],
+     "px": 0.675,
+     "width": 65636,
+     "height": 111399,
+     "bytes": 450449627,
+     "built": "20261218T002614",
+     "valid_px": 114431956,
+     "p2": -0.537,
+     "p98": 2.005,
+     "zstar": "zstar/usgs_ma_centraleastern_2021_b21/MA_n420w0710.tif",
+     "zstar_bytes": 177741527,
+     "zstar_built": "20261218T003518",
+     "zstar_p2": -0.3,
+     "zstar_p98": 1.55,
+     "zstar_tide_values": "09ce1a9079978c0c7ed3ee54e9583ae78efc397896c1a73969a4f25a97b65a2b",
+     "cite": [
+      "usgs_ma2021_opr"
+     ]
+    },
+    {
+     "path": "usgs_ma_centraleastern_2021_b21/MA_n420w0715.tif",
+     "state": "MA",
+     "cell": "MA_n420w0715",
+     "bbox": [
+      -71.064534,
+      42.260194,
+      -70.999998,
+      42.469362
+     ],
+     "data_bbox": [
+      -71.064534,
+      42.260194,
+      -70.999998,
+      42.469362
+     ],
+     "px": 0.675,
+     "width": 10643,
+     "height": 46687,
+     "bytes": 63654607,
+     "built": "20261218T002645",
+     "valid_px": 16016406,
+     "p2": -0.558,
+     "p98": 2.337,
+     "zstar": "zstar/usgs_ma_centraleastern_2021_b21/MA_n420w0715.tif",
+     "zstar_bytes": 25226049,
+     "zstar_built": "20261218T003302",
+     "zstar_p2": -0.33,
+     "zstar_p98": 1.764,
+     "zstar_tide_values": "09ce1a9079978c0c7ed3ee54e9583ae78efc397896c1a73969a4f25a97b65a2b",
+     "cite": [
+      "usgs_ma2021_opr"
+     ]
+    },
+    {
+     "path": "usgs_ma_centraleastern_2021_b21/MA_n425w0710.tif",
+     "state": "MA",
+     "cell": "MA_n425w0710",
+     "bbox": [
+      -70.943922,
+      42.499998,
+      -70.605778,
+      42.87195
+     ],
+     "data_bbox": [
+      -70.943922,
+      42.499998,
+      -70.605778,
+      42.87195
+     ],
+     "px": 0.675,
+     "width": 55766,
+     "height": 83449,
+     "bytes": 1095720899,
+     "built": "20261217T234647",
+     "valid_px": 294219170,
+     "p2": -0.662,
+     "p98": 1.93,
+     "zstar": "zstar/usgs_ma_centraleastern_2021_b21/MA_n425w0710.tif",
+     "zstar_bytes": 426781150,
+     "zstar_built": "20261217T235153",
+     "zstar_p2": -0.455,
+     "zstar_p98": 1.547,
+     "zstar_tide_values": "09ce1a9079978c0c7ed3ee54e9583ae78efc397896c1a73969a4f25a97b65a2b",
+     "cite": [
+      "usgs_ma2021_opr"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "usgs_me_southcoastal_2020_a20",
+   "label": "2020 USGS 3DEP Maine South Coastal",
+   "short": "2020 USGS 3DEP ME south",
+   "agency": "USGS 3DEP (NV5 Geospatial / Quantum Spatial)",
+   "collected": [
+    "2020-05-17",
+    "2020-06-10"
+   ],
+   "native_res": "1 m product",
+   "served_px": [
+    1.35
+   ],
+   "source_units": "m",
+   "vertical": {
+    "datum": "NAVD88",
+    "geoid": "GEOID18",
+    "units_served": "m"
+   },
+   "topobathy": false,
+   "roles": {
+    "ME": {
+     "role": "primary",
+     "cover_pct": 68.61,
+     "units_with_data": 2551
+    }
+   },
+   "cite": [
+    "usgs_me2020_1m"
+   ],
+   "reused": false,
+   "files": [
+    {
+     "path": "usgs_me_southcoastal_2020_a20/ME_n430w0705.tif",
+     "state": "ME",
+     "cell": "ME_n430w0705",
+     "bbox": [
+      -70.499998,
+      43.345864,
+      -70.337747,
+      43.499996
+     ],
+     "data_bbox": [
+      -70.499998,
+      43.345864,
+      -70.337747,
+      43.499996
+     ],
+     "px": 1.35,
+     "width": 13379,
+     "height": 17499,
+     "bytes": 27031441,
+     "built": "20261217T232211",
+     "valid_px": 6214833,
+     "p2": -0.257,
+     "p98": 2.852,
+     "zstar": "zstar/usgs_me_southcoastal_2020_a20/ME_n430w0705.tif",
+     "zstar_bytes": 11322474,
+     "zstar_built": "20261217T232515",
+     "zstar_p2": -0.141,
+     "zstar_p98": 2.191,
+     "zstar_tide_values": "732fef8a3fa53f4155876594f84286f80071764bad48fbd93446c93ac94f85f8",
+     "cite": [
+      "usgs_me2020_1m"
+     ]
+    },
+    {
+     "path": "usgs_me_southcoastal_2020_a20/ME_n430w0710.tif",
+     "state": "ME",
+     "cell": "ME_n430w0710",
+     "bbox": [
+      -70.750656,
+      43.070444,
+      -70.499998,
+      43.379122
+     ],
+     "data_bbox": [
+      -70.750656,
+      43.070444,
+      -70.499998,
+      43.379122
+     ],
+     "px": 1.35,
+     "width": 20669,
+     "height": 34931,
+     "bytes": 48957146,
+     "built": "20261218T002751",
+     "valid_px": 11652524,
+     "p2": -0.287,
+     "p98": 2.636,
+     "zstar": "zstar/usgs_me_southcoastal_2020_a20/ME_n430w0710.tif",
+     "zstar_bytes": 20525510,
+     "zstar_built": "20261218T003420",
+     "zstar_p2": -0.158,
+     "zstar_p98": 2.078,
+     "zstar_tide_values": "732fef8a3fa53f4155876594f84286f80071764bad48fbd93446c93ac94f85f8",
+     "cite": [
+      "usgs_me2020_1m"
+     ]
+    },
+    {
+     "path": "usgs_me_southcoastal_2020_a20/ME_n435w0695.tif",
+     "state": "ME",
+     "cell": "ME_n435w0695",
+     "bbox": [
+      -69.493872,
+      43.870123,
+      -69.314328,
+      44.000003
+     ],
+     "data_bbox": [
+      -69.493872,
+      43.870123,
+      -69.314328,
+      44.000003
+     ],
+     "px": 1.35,
+     "width": 14805,
+     "height": 14872,
+     "bytes": 408084,
+     "built": "20261218T002942",
+     "valid_px": 48786,
+     "p2": 0.332,
+     "p98": 6.654,
+     "zstar": "zstar/usgs_me_southcoastal_2020_a20/ME_n435w0695.tif",
+     "zstar_bytes": 176406,
+     "zstar_built": "20261218T003406",
+     "zstar_p2": 0.294,
+     "zstar_p98": 4.881,
+     "zstar_tide_values": "732fef8a3fa53f4155876594f84286f80071764bad48fbd93446c93ac94f85f8",
+     "cite": [
+      "usgs_me2020_1m"
+     ]
+    },
+    {
+     "path": "usgs_me_southcoastal_2020_a20/ME_n435w0700.tif",
+     "state": "ME",
+     "cell": "ME_n435w0700",
+     "bbox": [
+      -70.000003,
+      43.719288,
+      -69.505029,
+      44.000003
+     ],
+     "data_bbox": [
+      -70.000003,
+      43.719288,
+      -69.505029,
+      44.000003
+     ],
+     "px": 1.35,
+     "width": 40815,
+     "height": 32103,
+     "bytes": 103902037,
+     "built": "20261218T002616",
+     "valid_px": 27873909,
+     "p2": -0.32,
+     "p98": 3.537,
+     "zstar": "zstar/usgs_me_southcoastal_2020_a20/ME_n435w0700.tif",
+     "zstar_bytes": 43829445,
+     "zstar_built": "20261218T003456",
+     "zstar_p2": -0.296,
+     "zstar_p98": 2.633,
+     "zstar_tide_values": "732fef8a3fa53f4155876594f84286f80071764bad48fbd93446c93ac94f85f8",
+     "cite": [
+      "usgs_me2020_1m"
+     ]
+    },
+    {
+     "path": "usgs_me_southcoastal_2020_a20/ME_n435w0705.tif",
+     "state": "ME",
+     "cell": "ME_n435w0705",
+     "bbox": [
+      -70.411299,
+      43.499996,
+      -70.000003,
+      43.867859
+     ],
+     "data_bbox": [
+      -70.411299,
+      43.499996,
+      -70.000003,
+      43.867859
+     ],
+     "px": 1.35,
+     "width": 33915,
+     "height": 41946,
+     "bytes": 77589496,
+     "built": "20261218T002714",
+     "valid_px": 18363949,
+     "p2": -0.326,
+     "p98": 2.796,
+     "zstar": "zstar/usgs_me_southcoastal_2020_a20/ME_n435w0705.tif",
+     "zstar_bytes": 32364740,
+     "zstar_built": "20261218T003442",
+     "zstar_p2": -0.205,
+     "zstar_p98": 2.099,
+     "zstar_tide_values": "732fef8a3fa53f4155876594f84286f80071764bad48fbd93446c93ac94f85f8",
+     "cite": [
+      "usgs_me2020_1m"
+     ]
+    },
+    {
+     "path": "usgs_me_southcoastal_2020_a20/ME_n440w0695.tif",
+     "state": "ME",
+     "cell": "ME_n440w0695",
+     "bbox": [
+      -69.499996,
+      44.000003,
+      -69.3376,
+      44.093638
+     ],
+     "data_bbox": [
+      -69.499996,
+      44.000003,
+      -69.3376,
+      44.093638
+     ],
+     "px": 1.35,
+     "width": 13391,
+     "height": 10742,
+     "bytes": 5257439,
+     "built": "20261218T002937",
+     "valid_px": 928374,
+     "p2": -0.135,
+     "p98": 3.639,
+     "zstar": "zstar/usgs_me_southcoastal_2020_a20/ME_n440w0695.tif",
+     "zstar_bytes": 2288281,
+     "zstar_built": "20261218T003426",
+     "zstar_p2": -0.054,
+     "zstar_p98": 2.656,
+     "zstar_tide_values": "732fef8a3fa53f4155876594f84286f80071764bad48fbd93446c93ac94f85f8",
+     "cite": [
+      "usgs_me2020_1m"
+     ]
+    },
+    {
+     "path": "usgs_me_southcoastal_2020_a20/ME_n440w0700.tif",
+     "state": "ME",
+     "cell": "ME_n440w0700",
+     "bbox": [
+      -69.854488,
+      44.000003,
+      -69.499996,
+      44.090459
+     ],
+     "data_bbox": [
+      -69.854488,
+      44.000003,
+      -69.499996,
+      44.090459
+     ],
+     "px": 1.35,
+     "width": 29231,
+     "height": 10377,
+     "bytes": 18195524,
+     "built": "20261218T002840",
+     "valid_px": 4264272,
+     "p2": -0.099,
+     "p98": 2.76,
+     "zstar": "zstar/usgs_me_southcoastal_2020_a20/ME_n440w0700.tif",
+     "zstar_bytes": 7533909,
+     "zstar_built": "20261218T003437",
+     "zstar_p2": -0.173,
+     "zstar_p98": 2.078,
+     "zstar_tide_values": "732fef8a3fa53f4155876594f84286f80071764bad48fbd93446c93ac94f85f8",
+     "cite": [
+      "usgs_me2020_1m"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "usgs_nh_coastal_2019_b19",
+   "label": "2019-20 USGS 3DEP New Hampshire Coastal (QL1)",
+   "short": "2019-20 USGS 3DEP NH",
+   "agency": "USGS 3DEP (NV5 Geospatial / Quantum Spatial)",
+   "collected": [
+    "2019-11-23",
+    "2020-04-23"
+   ],
+   "native_res": "1.25 ftUS OPR (QL1, work unit NH_Coastal_1_2019)",
+   "served_px": [
+    0.675
+   ],
+   "source_units": "ftUS",
+   "vertical": {
+    "datum": "NAVD88",
+    "geoid": "GEOID12B (WESM)",
+    "units_served": "m"
+   },
+   "topobathy": false,
+   "roles": {
+    "ME": {
+     "role": "primary",
+     "cover_pct": 0.41,
+     "units_with_data": 41
+    },
+    "NH": {
+     "role": "primary",
+     "cover_pct": 99.95,
+     "units_with_data": 1404
+    }
+   },
+   "cite": [
+    "usgs_nh2019_opr"
+   ],
+   "reused": false,
+   "files": [
+    {
+     "path": "usgs_nh_coastal_2019_b19/ME_n430w0710.tif",
+     "state": "ME",
+     "cell": "ME_n430w0710",
+     "bbox": [
+      -70.82858,
+      43.069186,
+      -70.689632,
+      43.198599
+     ],
+     "data_bbox": [
+      -70.82858,
+      43.069186,
+      -70.689632,
+      43.198599
+     ],
+     "px": 0.675,
+     "width": 22915,
+     "height": 29246,
+     "bytes": 8022490,
+     "built": "20261217T232227",
+     "valid_px": 1643551,
+     "p2": -0.178,
+     "p98": 3.302,
+     "zstar": "zstar/usgs_nh_coastal_2019_b19/ME_n430w0710.tif",
+     "zstar_bytes": 3716500,
+     "zstar_built": "20261217T232516",
+     "zstar_p2": -0.162,
+     "zstar_p98": 4.771,
+     "zstar_tide_values": "732fef8a3fa53f4155876594f84286f80071764bad48fbd93446c93ac94f85f8",
+     "cite": [
+      "usgs_nh2019_opr"
+     ]
+    },
+    {
+     "path": "usgs_nh_coastal_2019_b19/NH_n425w0710.tif",
+     "state": "NH",
+     "cell": "NH_n425w0710",
+     "bbox": [
+      -70.951101,
+      42.862843,
+      -70.747661,
+      43.0
+     ],
+     "data_bbox": [
+      -70.951101,
+      42.862843,
+      -70.747661,
+      43.0
+     ],
+     "px": 0.675,
+     "width": 33551,
+     "height": 30894,
+     "bytes": 259081156,
+     "built": "20261218T002327",
+     "valid_px": 66638394,
+     "p2": -0.347,
+     "p98": 1.819,
+     "zstar": "zstar/usgs_nh_coastal_2019_b19/NH_n425w0710.tif",
+     "zstar_bytes": 104457840,
+     "zstar_built": "20261218T003544",
+     "zstar_p2": -0.216,
+     "zstar_p98": 1.594,
+     "zstar_tide_values": "4034bfa09b9bdb2fa5ab09dfe194cde3442facb3dc5814b7643d6cfc2bbc5056",
+     "cite": [
+      "usgs_nh2019_opr"
+     ]
+    },
+    {
+     "path": "usgs_nh_coastal_2019_b19/NH_n430w0710.tif",
+     "state": "NH",
+     "cell": "NH_n430w0710",
+     "bbox": [
+      -70.945802,
+      43.0,
+      -70.712134,
+      43.208708
+     ],
+     "data_bbox": [
+      -70.945802,
+      43.0,
+      -70.712134,
+      43.208708
+     ],
+     "px": 0.675,
+     "width": 38536,
+     "height": 47143,
+     "bytes": 153026620,
+     "built": "20261217T232251",
+     "valid_px": 35728431,
+     "p2": -0.352,
+     "p98": 2.106,
+     "zstar": "zstar/usgs_nh_coastal_2019_b19/NH_n430w0710.tif",
+     "zstar_bytes": 67107841,
+     "zstar_built": "20261217T232547",
+     "zstar_p2": -0.397,
+     "zstar_p98": 2.779,
+     "zstar_tide_values": "4034bfa09b9bdb2fa5ab09dfe194cde3442facb3dc5814b7643d6cfc2bbc5056",
+     "cite": [
+      "usgs_nh2019_opr"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "nantucket_2018",
+   "label": "2018 Town of Nantucket lidar (MassGIS)",
+   "short": "2018 Nantucket",
+   "agency": "Town of Nantucket / Sanborn; NOAA Office for Coastal Management copy",
+   "collected": [
+    "2018-05-01",
+    "2018-10-15"
+   ],
+   "native_res": "1 m DEM (source DEM: 2 ftUS cells per its record)",
+   "served_px": [
+    1.35
+   ],
+   "source_units": "ftUS",
+   "vertical": {
+    "datum": "NAVD88",
+    "geoid": "GEOID12B (InPort 67488)",
+    "units_served": "m"
+   },
+   "topobathy": false,
+   "roles": {
+    "MA": {
+     "role": "primary",
+     "cover_pct": 1.96,
+     "units_with_data": 189
+    }
+   },
+   "cite": [
+    "nantucket2018"
+   ],
+   "reused": true,
+   "files": [
+    {
+     "path": "../../lidar/LiDAR_DEM_20180101.tif",
+     "state": "MA",
+     "bbox": [
+      -71.266838,
+      41.225724,
+      -69.923041,
+      42.882498
+     ],
+     "data_bbox": [
+      -70.308445,
+      41.242267,
+      -69.977008,
+      41.387214
+     ],
+     "px": 1.35,
+     "width": 110808,
+     "height": 184008,
+     "bytes": 19858587,
+     "built": "20261216T113813",
+     "valid_px": 3883524,
+     "p2": -0.433,
+     "p98": 1.968,
+     "valid_outside_units": 149917,
+     "zstar": "zstar/nantucket_2018/LiDAR_DEM_20180101.tif",
+     "zstar_bytes": 9595645,
+     "zstar_built": "20261217T232636",
+     "zstar_p2": -1.04,
+     "zstar_p98": 11.403,
+     "zstar_tide_values": "09ce1a9079978c0c7ed3ee54e9583ae78efc397896c1a73969a4f25a97b65a2b",
+     "cite": [
+      "nantucket2018"
+     ]
+    }
+   ],
+   "dates_text": "Flown early to mid 2018 (record time frame 2018-05-01 to 2018-10-15)"
+  },
+  {
+   "key": "usace_ncmp_2018",
+   "label": "2018 USACE NCMP topobathy lidar",
+   "short": "2018 USACE NCMP",
+   "agency": "USACE JALBTCX; NOAA Office for Coastal Management",
+   "collected": [
+    "2018-05-09",
+    "2018-08-27"
+   ],
+   "native_res": "1 m",
+   "served_px": [
+    1.35
+   ],
+   "source_units": "m",
+   "vertical": {
+    "datum": "NAVD88",
+    "geoid": "not checked",
+    "units_served": "m"
+   },
+   "topobathy": true,
+   "roles": {
+    "MA": {
+     "role": "older",
+     "cover_pct": 49.24,
+     "units_with_data": 3301
+    }
+   },
+   "cite": [
+    "usace_ncmp2018"
+   ],
+   "reused": true,
+   "files": [
+    {
+     "path": "../../lidar/LiDAR_DEM_20180601.tif",
+     "state": "MA",
+     "bbox": [
+      -71.266832,
+      41.225723,
+      -69.923047,
+      42.882488
+     ],
+     "data_bbox": [
+      -71.117909,
+      41.242267,
+      -69.929887,
+      42.871948
+     ],
+     "px": 1.35,
+     "width": 110807,
+     "height": 184007,
+     "bytes": 432810659,
+     "built": "20261216T113843",
+     "valid_px": 99258714,
+     "p2": -0.422,
+     "p98": 2.763,
+     "valid_outside_units": 2991758,
+     "zstar": "zstar/usace_ncmp_2018/LiDAR_DEM_20180601.tif",
+     "zstar_bytes": 183919346,
+     "zstar_built": "20261218T000725",
+     "zstar_p2": -0.289,
+     "zstar_p98": 2.872,
+     "zstar_tide_values": "09ce1a9079978c0c7ed3ee54e9583ae78efc397896c1a73969a4f25a97b65a2b",
+     "cite": [
+      "usace_ncmp2018"
+     ]
+    }
+   ],
+   "note": "Massachusetts flights 2018-05-09 to 08-27 (whole survey to 2018-09-05)"
+  },
+  {
+   "key": "usgs_me_eastern_b2_2017",
+   "label": "2017 USGS 3DEP Eastern Maine (B2)",
+   "short": "2017 USGS 3DEP ME east",
+   "agency": "USGS 3DEP (Quantum Spatial)",
+   "collected": [
+    "2017-04-30",
+    "2017-12-04"
+   ],
+   "native_res": "1 m (legacy product)",
+   "served_px": [
+    1.35
+   ],
+   "source_units": "m",
+   "vertical": {
+    "datum": "NAVD88",
+    "geoid": "not checked",
+    "units_served": "m"
+   },
+   "topobathy": false,
+   "roles": {
+    "ME": {
+     "role": "primary",
+     "cover_pct": 0.02,
+     "units_with_data": 5
+    }
+   },
+   "cite": [
+    "usgs_me2017_1m"
+   ],
+   "reused": false,
+   "files": [
+    {
+     "path": "usgs_me_eastern_b2_2017/ME_n450w0675.tif",
+     "state": "ME",
+     "cell": "ME_n450w0675",
+     "bbox": [
+      -67.121247,
+      45.016942,
+      -67.077601,
+      45.096057
+     ],
+     "data_bbox": [
+      -67.121247,
+      45.016942,
+      -67.077601,
+      45.096057
+     ],
+     "px": 1.35,
+     "width": 3599,
+     "height": 9235,
+     "bytes": 201012,
+     "built": "20261217T232220",
+     "valid_px": 21849,
+     "p2": 1.371,
+     "p98": 10.474,
+     "zstar": "zstar/usgs_me_eastern_b2_2017/ME_n450w0675.tif",
+     "zstar_bytes": 84953,
+     "zstar_built": "20261217T232505",
+     "zstar_p2": 0.5,
+     "zstar_p98": 3.668,
+     "zstar_tide_values": "732fef8a3fa53f4155876594f84286f80071764bad48fbd93446c93ac94f85f8",
+     "cite": [
+      "usgs_me2017_1m"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "ngs_mv_nantucket_2016",
+   "label": "2016 NOAA NGS topobathy lidar, Martha's Vineyard and Nantucket",
+   "short": "2016 NOAA NGS MV/Nantucket",
+   "agency": "NOAA National Geodetic Survey",
+   "collected": [
+    "2016-10-04",
+    "2016-11-01"
+   ],
+   "native_res": "1 m",
+   "served_px": [
+    1.35
+   ],
+   "source_units": "m",
+   "vertical": {
+    "datum": "NAVD88",
+    "geoid": "not checked",
+    "units_served": "m"
+   },
+   "topobathy": true,
+   "roles": {
+    "MA": {
+     "role": "older",
+     "cover_pct": 3.64,
+     "units_with_data": 409
+    }
+   },
+   "cite": [
+    "ngs_mvn2016"
+   ],
+   "reused": true,
+   "files": [
+    {
+     "path": "../../lidar/LiDAR_DEM_20161004.tif",
+     "state": "MA",
+     "bbox": [
+      -71.266838,
+      41.225728,
+      -69.923041,
+      42.882493
+     ],
+     "data_bbox": [
+      -70.803298,
+      41.242271,
+      -69.977019,
+      41.477332
+     ],
+     "px": 1.35,
+     "width": 110808,
+     "height": 184007,
+     "bytes": 38235506,
+     "built": "20261216T113453",
+     "valid_px": 7242899,
+     "p2": -0.371,
+     "p98": 2.049,
+     "valid_outside_units": 277953,
+     "zstar": "zstar/ngs_mv_nantucket_2016/LiDAR_DEM_20161004.tif",
+     "zstar_bytes": 18217375,
+     "zstar_built": "20261218T000455",
+     "zstar_p2": -0.78,
+     "zstar_p98": 8.592,
+     "zstar_tide_values": "09ce1a9079978c0c7ed3ee54e9583ae78efc397896c1a73969a4f25a97b65a2b",
+     "cite": [
+      "ngs_mvn2016"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "usgs_ct_statewide_c16",
+   "label": "2016 Connecticut statewide lidar (USGS 3DEP CT_Statewide_C16)",
+   "short": "2016 CT statewide",
+   "agency": "USGS 3DEP; State of Connecticut / Capitol Region Council of Governments",
+   "collected": [
+    "2016-03-11",
+    "2016-04-16"
+   ],
+   "native_res": "1 m product (native 2 ftUS)",
+   "served_px": [
+    1.35
+   ],
+   "source_units": "m",
+   "vertical": {
+    "datum": "NAVD88",
+    "geoid": "GEOID12B (WESM)",
+    "units_served": "m"
+   },
+   "topobathy": false,
+   "roles": {
+    "CT": {
+     "role": "older",
+     "cover_pct": 99.98,
+     "units_with_data": 2498
+    }
+   },
+   "cite": [
+    "usgs_ct2016_1m",
+    "ct2016_state"
+   ],
+   "reused": false,
+   "files": [
+    {
+     "path": "usgs_ct_statewide_c16/CT_n405w0740.tif",
+     "state": "CT",
+     "cell": "CT_n405w0740",
+     "bbox": [
+      -73.658481,
+      40.983883,
+      -73.607547,
+      40.994273
+     ],
+     "data_bbox": [
+      -73.658481,
+      40.983883,
+      -73.607547,
+      40.994273
+     ],
+     "px": 1.35,
+     "width": 4200,
+     "height": 1135,
+     "bytes": 410053,
+     "built": "20261218T002945",
+     "valid_px": 73650,
+     "p2": -1.371,
+     "p98": 2.397,
+     "zstar": "zstar/usgs_ct_statewide_c16/CT_n405w0740.tif",
+     "zstar_bytes": 179894,
+     "zstar_built": "20261218T003140",
+     "zstar_p2": -1.173,
+     "zstar_p98": 2.206,
+     "zstar_tide_values": "9a7f47d0df71060c9057d352e21f449d16f5cda6bfec9d9ba08736f0b31e008e",
+     "cite": [
+      "usgs_ct2016_1m",
+      "ct2016_state"
+     ]
+    },
+    {
+     "path": "usgs_ct_statewide_c16/CT_n410w0720.tif",
+     "state": "CT",
+     "cell": "CT_n410w0720",
+     "bbox": [
+      -71.994015,
+      41.322387,
+      -71.83191,
+      41.389066
+     ],
+     "data_bbox": [
+      -71.994015,
+      41.322387,
+      -71.83191,
+      41.389066
+     ],
+     "px": 1.35,
+     "width": 13367,
+     "height": 7325,
+     "bytes": 15182803,
+     "built": "20261217T232218",
+     "valid_px": 3164679,
+     "p2": -0.347,
+     "p98": 1.341,
+     "zstar": "zstar/usgs_ct_statewide_c16/CT_n410w0720.tif",
+     "zstar_bytes": 7012625,
+     "zstar_built": "20261217T232506",
+     "zstar_p2": -0.655,
+     "zstar_p98": 3.872,
+     "zstar_tide_values": "9a7f47d0df71060c9057d352e21f449d16f5cda6bfec9d9ba08736f0b31e008e",
+     "cite": [
+      "usgs_ct2016_1m",
+      "ct2016_state"
+     ]
+    },
+    {
+     "path": "usgs_ct_statewide_c16/CT_n410w0725.tif",
+     "state": "CT",
+     "cell": "CT_n410w0725",
+     "bbox": [
+      -72.500001,
+      41.260954,
+      -72.003026,
+      41.489888
+     ],
+     "data_bbox": [
+      -72.500001,
+      41.260954,
+      -72.003026,
+      41.489888
+     ],
+     "px": 1.35,
+     "width": 40980,
+     "height": 25157,
+     "bytes": 75873562,
+     "built": "20261218T002752",
+     "valid_px": 16898119,
+     "p2": -0.391,
+     "p98": 1.413,
+     "zstar": "zstar/usgs_ct_statewide_c16/CT_n410w0725.tif",
+     "zstar_bytes": 34795128,
+     "zstar_built": "20261218T003208",
+     "zstar_p2": -0.603,
+     "zstar_p98": 3.303,
+     "zstar_tide_values": "9a7f47d0df71060c9057d352e21f449d16f5cda6bfec9d9ba08736f0b31e008e",
+     "cite": [
+      "usgs_ct2016_1m",
+      "ct2016_state"
+     ]
+    },
+    {
+     "path": "usgs_ct_statewide_c16/CT_n410w0730.tif",
+     "state": "CT",
+     "cell": "CT_n410w0730",
+     "bbox": [
+      -72.995823,
+      41.228192,
+      -72.500001,
+      41.372969
+     ],
+     "data_bbox": [
+      -72.995823,
+      41.228192,
+      -72.500001,
+      41.372969
+     ],
+     "px": 1.35,
+     "width": 40885,
+     "height": 15891,
+     "bytes": 83541998,
+     "built": "20261218T002706",
+     "valid_px": 18790488,
+     "p2": -0.317,
+     "p98": 1.921,
+     "zstar": "zstar/usgs_ct_statewide_c16/CT_n410w0730.tif",
+     "zstar_bytes": 36514844,
+     "zstar_built": "20261218T003207",
+     "zstar_p2": -0.27,
+     "zstar_p98": 2.301,
+     "zstar_tide_values": "9a7f47d0df71060c9057d352e21f449d16f5cda6bfec9d9ba08736f0b31e008e",
+     "cite": [
+      "usgs_ct2016_1m",
+      "ct2016_state"
+     ]
+    },
+    {
+     "path": "usgs_ct_statewide_c16/CT_n410w0735.tif",
+     "state": "CT",
+     "cell": "CT_n410w0735",
+     "bbox": [
+      -73.4968,
+      41.035944,
+      -73.003888,
+      41.281499
+     ],
+     "data_bbox": [
+      -73.4968,
+      41.035944,
+      -73.003888,
+      41.281499
+     ],
+     "px": 1.35,
+     "width": 40645,
+     "height": 26894,
+     "bytes": 47024231,
+     "built": "20261218T002831",
+     "valid_px": 10283277,
+     "p2": -1.371,
+     "p98": 1.707,
+     "zstar": "zstar/usgs_ct_statewide_c16/CT_n410w0735.tif",
+     "zstar_bytes": 20113297,
+     "zstar_built": "20261218T003201",
+     "zstar_p2": -1.308,
+     "zstar_p98": 1.702,
+     "zstar_tide_values": "9a7f47d0df71060c9057d352e21f449d16f5cda6bfec9d9ba08736f0b31e008e",
+     "cite": [
+      "usgs_ct2016_1m",
+      "ct2016_state"
+     ]
+    },
+    {
+     "path": "usgs_ct_statewide_c16/CT_n410w0740.tif",
+     "state": "CT",
+     "cell": "CT_n410w0740",
+     "bbox": [
+      -73.643916,
+      41.000552,
+      -73.500669,
+      41.06244
+     ],
+     "data_bbox": [
+      -73.643916,
+      41.000552,
+      -73.500669,
+      41.06244
+     ],
+     "px": 1.35,
+     "width": 11812,
+     "height": 6765,
+     "bytes": 3245676,
+     "built": "20261218T002941",
+     "valid_px": 499833,
+     "p2": -1.279,
+     "p98": 2.166,
+     "zstar": "zstar/usgs_ct_statewide_c16/CT_n410w0740.tif",
+     "zstar_bytes": 1383014,
+     "zstar_built": "20261218T003151",
+     "zstar_p2": -1.097,
+     "zstar_p98": 2.056,
+     "zstar_tide_values": "9a7f47d0df71060c9057d352e21f449d16f5cda6bfec9d9ba08736f0b31e008e",
+     "cite": [
+      "usgs_ct2016_1m",
+      "ct2016_state"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "usace_nae_2015_ma",
+   "label": "2015 USACE NAE topobathy lidar, Massachusetts",
+   "short": "2015 USACE NAE",
+   "agency": "USACE JALBTCX; NOAA Office for Coastal Management",
+   "collected": [
+    "2015-05-26",
+    "2015-05-30"
+   ],
+   "native_res": "1 m",
+   "served_px": [
+    1.35
+   ],
+   "source_units": "m",
+   "vertical": {
+    "datum": "NAVD88",
+    "geoid": "not checked",
+    "units_served": "m"
+   },
+   "topobathy": true,
+   "roles": {
+    "MA": {
+     "role": "older",
+     "cover_pct": 1.59,
+     "units_with_data": 190
+    }
+   },
+   "cite": [
+    "usace_ma2015"
+   ],
+   "reused": true,
+   "files": [
+    {
+     "path": "../../lidar/LiDAR_DEM_20150101.tif",
+     "state": "MA",
+     "bbox": [
+      -71.226507,
+      41.242272,
+      -69.929885,
+      42.871945
+     ],
+     "data_bbox": [
+      -71.099147,
+      41.344023,
+      -69.950332,
+      42.826191
+     ],
+     "px": 1.35,
+     "width": 106918,
+     "height": 181006,
+     "bytes": 16741511,
+     "built": "20261216T113401",
+     "valid_px": 3154282,
+     "p2": -0.34,
+     "p98": 2.846,
+     "valid_outside_units": 50340,
+     "zstar": "zstar/usace_nae_2015_ma/LiDAR_DEM_20150101.tif",
+     "zstar_bytes": 7707395,
+     "zstar_built": "20261218T000424",
+     "zstar_p2": -0.326,
+     "zstar_p98": 2.386,
+     "zstar_tide_values": "09ce1a9079978c0c7ed3ee54e9583ae78efc397896c1a73969a4f25a97b65a2b",
+     "cite": [
+      "usace_ma2015"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "usgs_cmgp_sandy_2013",
+   "label": "2013-14 USGS post-Hurricane Sandy lidar",
+   "short": "2013-14 USGS post-Sandy",
+   "agency": "USGS Coastal and Marine Geology Program (Woolpert)",
+   "collected": [
+    "2013-11-16",
+    "2014-12-31"
+   ],
+   "native_res": "1 m",
+   "served_px": [
+    1.35
+   ],
+   "source_units": "m",
+   "vertical": {
+    "datum": "NAVD88",
+    "geoid": "GEOID12A",
+    "units_served": "m"
+   },
+   "topobathy": false,
+   "roles": {
+    "MA": {
+     "role": "older",
+     "cover_pct": 90.21,
+     "units_with_data": 5988
+    }
+   },
+   "cite": [
+    "usgs_cmgp_sandy"
+   ],
+   "reused": true,
+   "files": [
+    {
+     "path": "../../lidar/LiDAR_DEM_20131115.tif",
+     "state": "MA",
+     "bbox": [
+      -71.266838,
+      41.225728,
+      -69.923041,
+      42.882493
+     ],
+     "data_bbox": [
+      -71.126028,
+      41.242271,
+      -69.929881,
+      42.871953
+     ],
+     "px": 1.35,
+     "width": 110808,
+     "height": 184007,
+     "bytes": 791298353,
+     "built": "20261216T113844",
+     "valid_px": 182014752,
+     "p2": -0.627,
+     "p98": 2.404,
+     "valid_outside_units": 5387907,
+     "zstar": "zstar/usgs_cmgp_sandy_2013/LiDAR_DEM_20131115.tif",
+     "zstar_bytes": 334435531,
+     "zstar_built": "20261217T235214",
+     "zstar_p2": -0.489,
+     "zstar_p98": 2.541,
+     "zstar_tide_values": "09ce1a9079978c0c7ed3ee54e9583ae78efc397896c1a73969a4f25a97b65a2b",
+     "cite": [
+      "usgs_cmgp_sandy"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "usace_nae_2014_newbury",
+   "label": "2014 USACE NAE topobathy lidar, Newbury MA",
+   "short": "2014 USACE Newbury",
+   "agency": "USACE JALBTCX; NOAA Office for Coastal Management",
+   "collected": [
+    "2014-11-18",
+    "2014-11-20"
+   ],
+   "native_res": "1 m",
+   "served_px": [
+    1.35
+   ],
+   "source_units": "m",
+   "vertical": {
+    "datum": "NAVD88",
+    "geoid": "not checked",
+    "units_served": "m"
+   },
+   "topobathy": true,
+   "roles": {
+    "MA": {
+     "role": "older",
+     "cover_pct": 18.25,
+     "units_with_data": 902
+    }
+   },
+   "cite": [
+    "usace_newbury2014"
+   ],
+   "reused": true,
+   "files": [
+    {
+     "path": "../../lidar/LiDAR_DEM_20140601.tif",
+     "state": "MA",
+     "bbox": [
+      -71.226507,
+      41.242272,
+      -69.929885,
+      42.871945
+     ],
+     "data_bbox": [
+      -70.865164,
+      42.682068,
+      -70.771105,
+      42.871945
+     ],
+     "px": 1.35,
+     "width": 106918,
+     "height": 181006,
+     "bytes": 151204241,
+     "built": "20261216T113730",
+     "valid_px": 37242358,
+     "p2": -0.34,
+     "p98": 2.132,
+     "valid_outside_units": 779352,
+     "zstar": "zstar/usace_nae_2014_newbury/LiDAR_DEM_20140601.tif",
+     "zstar_bytes": 62499234,
+     "zstar_built": "20261218T000452",
+     "zstar_p2": -0.203,
+     "zstar_p98": 1.496,
+     "zstar_tide_values": "09ce1a9079978c0c7ed3ee54e9583ae78efc397896c1a73969a4f25a97b65a2b",
+     "cite": [
+      "usace_newbury2014"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "usace_nae_2013_ma_autumn",
+   "label": "2013 USACE NAE topobathy lidar, Cuttyhunk/Marshfield/Menemsha/Nantucket",
+   "short": "2013 USACE NAE autumn",
+   "agency": "USACE JALBTCX; NOAA Office for Coastal Management",
+   "collected": [
+    "2013-09-28",
+    "2013-10-01"
+   ],
+   "native_res": "1 m",
+   "served_px": [
+    1.35
+   ],
+   "source_units": "m",
+   "vertical": {
+    "datum": "NAVD88",
+    "geoid": "not checked",
+    "units_served": "m"
+   },
+   "topobathy": true,
+   "roles": {
+    "MA": {
+     "role": "older",
+     "cover_pct": 0.19,
+     "units_with_data": 26
+    }
+   },
+   "cite": [
+    "usace_ma2013oct"
+   ],
+   "reused": true,
+   "files": [
+    {
+     "path": "../../lidar/LiDAR_DEM_20130901.tif",
+     "state": "MA",
+     "bbox": [
+      -71.226507,
+      41.242272,
+      -69.929885,
+      42.871945
+     ],
+     "data_bbox": [
+      -70.930857,
+      41.275794,
+      -70.08241,
+      42.091438
+     ],
+     "px": 1.35,
+     "width": 106918,
+     "height": 181006,
+     "bytes": 3238966,
+     "built": "20261216T112944",
+     "valid_px": 368315,
+     "p2": -0.254,
+     "p98": 2.236,
+     "valid_outside_units": 4750,
+     "zstar": "zstar/usace_nae_2013_ma_autumn/LiDAR_DEM_20130901.tif",
+     "zstar_bytes": 2081902,
+     "zstar_built": "20261217T232638",
+     "zstar_p2": -0.181,
+     "zstar_p98": 2.709,
+     "zstar_tide_values": "09ce1a9079978c0c7ed3ee54e9583ae78efc397896c1a73969a4f25a97b65a2b",
+     "cite": [
+      "usace_ma2013oct"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "usace_nae_2013_ma_june",
+   "label": "2013 USACE NAE topobathy lidar, Massachusetts (June)",
+   "short": "2013 USACE NAE June",
+   "agency": "USACE JALBTCX; NOAA Office for Coastal Management",
+   "collected": [
+    "2013-06-13",
+    "2013-06-21"
+   ],
+   "native_res": "1 m",
+   "served_px": [
+    1.35
+   ],
+   "source_units": "m",
+   "vertical": {
+    "datum": "NAVD88",
+    "geoid": "not checked",
+    "units_served": "m"
+   },
+   "topobathy": true,
+   "roles": {
+    "MA": {
+     "role": "older",
+     "cover_pct": 27.25,
+     "units_with_data": 1398
+    }
+   },
+   "cite": [
+    "usace_ma2013jun"
+   ],
+   "reused": true,
+   "files": [
+    {
+     "path": "../../lidar/LiDAR_DEM_20130601.tif",
+     "state": "MA",
+     "bbox": [
+      -71.226507,
+      41.242272,
+      -69.929885,
+      42.871945
+     ],
+     "data_bbox": [
+      -70.931027,
+      41.314308,
+      -70.413933,
+      42.871945
+     ],
+     "px": 1.35,
+     "width": 106918,
+     "height": 181006,
+     "bytes": 228771037,
+     "built": "20261216T113638",
+     "valid_px": 56073449,
+     "p2": -0.029,
+     "p98": 2.627,
+     "valid_outside_units": 1748732,
+     "zstar": "zstar/usace_nae_2013_ma_june/LiDAR_DEM_20130601.tif",
+     "zstar_bytes": 95507445,
+     "zstar_built": "20261218T000804",
+     "zstar_p2": 0.045,
+     "zstar_p98": 1.635,
+     "zstar_tide_values": "09ce1a9079978c0c7ed3ee54e9583ae78efc397896c1a73969a4f25a97b65a2b",
+     "cite": [
+      "usace_ma2013jun"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "usace_ncmp_2011_ma_nh",
+   "label": "2011 USACE NCMP topobathy lidar, MA and NH",
+   "short": "2011 USACE NCMP",
+   "agency": "USACE JALBTCX; NOAA Office for Coastal Management",
+   "collected": [
+    "2011-09-25",
+    "2011-09-30"
+   ],
+   "native_res": "1 m",
+   "served_px": [
+    1.35
+   ],
+   "source_units": "m",
+   "vertical": {
+    "datum": "NAVD88",
+    "geoid": "not checked",
+    "units_served": "m"
+   },
+   "topobathy": true,
+   "roles": {
+    "MA": {
+     "role": "older",
+     "cover_pct": 7.45,
+     "units_with_data": 360
+    }
+   },
+   "cite": [
+    "usace_ncmp2011"
+   ],
+   "reused": true,
+   "files": [
+    {
+     "path": "../../lidar/LiDAR_DEM_20110601.tif",
+     "state": "MA",
+     "bbox": [
+      -71.226508,
+      41.242267,
+      -69.929886,
+      42.871949
+     ],
+     "data_bbox": [
+      -70.863248,
+      42.647749,
+      -70.685026,
+      42.871949
+     ],
+     "px": 1.35,
+     "width": 106918,
+     "height": 181007,
+     "bytes": 61887630,
+     "built": "20261216T113324",
+     "valid_px": 15044579,
+     "p2": -0.109,
+     "p98": 3.213,
+     "valid_outside_units": 128866,
+     "zstar": "zstar/usace_ncmp_2011_ma_nh/LiDAR_DEM_20110601.tif",
+     "zstar_bytes": 26763237,
+     "zstar_built": "20261218T000738",
+     "zstar_p2": -0.046,
+     "zstar_p98": 2.608,
+     "zstar_tide_values": "09ce1a9079978c0c7ed3ee54e9583ae78efc397896c1a73969a4f25a97b65a2b",
+     "cite": [
+      "usace_ncmp2011"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "usace_ncmp_2010",
+   "label": "2010 USACE NCMP topobathy lidar",
+   "short": "2010 USACE NCMP",
+   "agency": "USACE JALBTCX; NOAA Office for Coastal Management",
+   "collected": [
+    "2010-05-24",
+    "2010-07-10"
+   ],
+   "native_res": "1 m",
+   "served_px": [
+    1.35
+   ],
+   "source_units": "m",
+   "vertical": {
+    "datum": "NAVD88",
+    "geoid": "not checked",
+    "units_served": "m"
+   },
+   "topobathy": true,
+   "roles": {
+    "MA": {
+     "role": "older",
+     "cover_pct": 31.82,
+     "units_with_data": 2416
+    }
+   },
+   "cite": [
+    "usace_ncmp2010"
+   ],
+   "reused": true,
+   "files": [
+    {
+     "path": "../../lidar/LiDAR_DEM_20100601.tif",
+     "state": "MA",
+     "bbox": [
+      -71.226507,
+      41.242272,
+      -69.929885,
+      42.871945
+     ],
+     "data_bbox": [
+      -71.11792,
+      41.500098,
+      -69.929885,
+      42.871945
+     ],
+     "px": 1.35,
+     "width": 106918,
+     "height": 181006,
+     "bytes": 293084194,
+     "built": "20261216T113845",
+     "valid_px": 63632869,
+     "p2": -0.338,
+     "p98": 2.657,
+     "valid_outside_units": 1582002,
+     "zstar": "zstar/usace_ncmp_2010/LiDAR_DEM_20100601.tif",
+     "zstar_bytes": 127502971,
+     "zstar_built": "20261218T000839",
+     "zstar_p2": -0.263,
+     "zstar_p98": 2.129,
+     "zstar_tide_values": "09ce1a9079978c0c7ed3ee54e9583ae78efc397896c1a73969a4f25a97b65a2b",
+     "cite": [
+      "usace_ncmp2010"
+     ]
+    }
+   ]
+  }
+ ]
+}

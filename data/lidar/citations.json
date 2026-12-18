@@ -1,0 +1,460 @@
+{
+ "version": "20261218T0342",
+ "built": "2026-12-18T03:42:50",
+ "credits": {
+  "usgs_tnm": {
+   "text": "Data available from U.S. Geological Survey, National Geospatial Program.",
+   "shared": true,
+   "source": "USGS FAQ \"Are there any costs or restrictions to usage of data downloaded from The National Map?\"; wording fixed by William 2026-12-18",
+   "url": "https://www.usgs.gov/faqs/are-there-any-costs-or-restrictions-usage-data-downloaded-national-map"
+  },
+  "noaa": {
+   "text": "Credit: National Oceanic and Atmospheric Administration (NOAA).",
+   "shared": true,
+   "source": "NGS records: \"We request that you credit the National Oceanic and Atmospheric Administration (NOAA) when you use these data in a report, publication, or presentation.\" (InPort 77200, 51268, 74870)"
+  },
+  "jalbtcx": {
+   "text": "Acknowledgement: Joint Airborne Lidar Bathymetry Technical Center of eXpertise (JALBTCX), U.S. Army Corps of Engineers.",
+   "shared": true,
+   "source": "USACE records: \"Acknowledgement of the Joint Airborne Lidar Bathymetry Technical Center of eXpertise (JALBTCX) would be appreciated in any publications or derived products.\" (InPort 49433, 55882; \"U.S. Army Corps of Engineers (USACE), JALBTCX\" in 64731, 65415, 65424, 65839; \"JALBTCX\" in 66503)"
+  },
+  "ct_named": {
+   "text": "Credit: State of Connecticut; Dewberry.",
+   "shared": false,
+   "source": "InPort 75495 Data Set Credit"
+  },
+  "usgs_ack_ct": {
+   "text": "Acknowledgement: U.S. Geological Survey.",
+   "shared": false,
+   "source": "CT ECO 2023 DEM metadata (use constraints): \"Acknowledgement of the U.S. Geological Survey would be appreciated for products derived from these data.\""
+  },
+  "nantucket_named": {
+   "text": "Credit: Sanborn Map Company, Inc., Town of Nantucket.",
+   "shared": false,
+   "source": "InPort 67488 Data Set Credit"
+  },
+  "gbnerr_named": {
+   "text": "Credit: Great Bay NERR (National Estuarine Research Reserve).",
+   "shared": false,
+   "source": "InPort 73527 Data Set Credit"
+  }
+ },
+ "entries": {
+  "gbnerr2024": {
+   "text": "Office for Coastal Management, 2026: 2024 GBNERR UAS Lidar DEM: New Hampshire Salt Marshes (Odiorne), NH [InPort metadata record] from 2024-05-21 to 2024-05-22. NOAA Office for Coastal Management, https://www.fisheries.noaa.gov/inport/item/73527.",
+   "survey": "gbnerr_odiorne_2024",
+   "record_links": [
+    "https://www.fisheries.noaa.gov/inport/item/73527"
+   ],
+   "credits": [
+    "gbnerr_named"
+   ],
+   "processing": "Processing for MarshViewer: the NOAA 1 ft tile (NAD83(2011) / New Hampshire, US survey feet) reprojected to Web Mercator (EPSG:3857) with bilinear resampling to 0.675 m pixels (about 0.5 m on the ground); elevations converted from US survey feet to metres (x 1200/3937), cut to the USGS conceptual marsh units of New Hampshire (pixels whose centre lies in a unit) and stored as Cloud-Optimized GeoTIFFs in metres NAVD88; no other change to the elevations. This is a modified copy, not the original, unaltered NOAA data.",
+   "accessed": "2026-12-17",
+   "accessed_rule": "latest creation date (download) of the source tiles used, on their disks",
+   "verified": "verified_citations.json run 2 (2026-12-17) entry 11 (DAV:10176), field citation; status CONFIRMED (DEM record); point-cloud record not confirmed; identical in the first list"
+  },
+  "ngs_me2022": {
+   "text": "National Geodetic Survey, 2026: 2022-2023 NOAA NGS Topobathy Lidar DEM: Coastal Maine [InPort metadata record] from 2022-10-06 to 2023-12-16. NOAA Office for Coastal Management, https://www.fisheries.noaa.gov/inport/item/77200.",
+   "survey": "ngs_coastal_maine_2022",
+   "record_links": [
+    "https://www.fisheries.noaa.gov/inport/item/77200",
+    "https://www.fisheries.noaa.gov/inport/item/77189"
+   ],
+   "credits": [
+    "noaa"
+   ],
+   "processing": "Processing for MarshViewer: the NOAA 1 m tiles (NAD83(2011) / UTM 19N, metres) reprojected to Web Mercator (EPSG:3857) with bilinear resampling to 1.35 m pixels (about 1.0 m on the ground), cut to the USGS conceptual marsh units of Massachusetts, Maine and New Hampshire (pixels whose centre lies in a unit) and stored as Cloud-Optimized GeoTIFFs in metres NAVD88; no other change to the elevations. This is a modified copy, not the original, unaltered NOAA data.",
+   "accessed": "2026-12-17",
+   "accessed_rule": "latest creation date (download) of the source tiles used, on their disks",
+   "verified": "verified_citations.json run 2 (2026-12-17) entry 9 (DAV:10423 (DEM is DAV 10422)), field citation; status CONFIRMED; identical in the first list"
+  },
+  "ngs_lis2023": {
+   "text": "National Geodetic Survey, 2026: 2023 NOAA NGS Lidar DEM: Long Island Sound, NY [InPort metadata record] from 2023-03-05 to 2023-10-28. NOAA Office for Coastal Management, https://www.fisheries.noaa.gov/inport/item/74870.",
+   "survey": "ngs_lis_2023",
+   "record_links": [
+    "https://www.fisheries.noaa.gov/inport/item/74870"
+   ],
+   "credits": [
+    "noaa"
+   ],
+   "processing": "Processing for MarshViewer: the NOAA 1 m tiles (NAD83(2011) / UTM 18N, metres) reprojected to Web Mercator (EPSG:3857) with bilinear resampling to 1.35 m pixels (about 1.0 m on the ground), cut to the USGS conceptual marsh units of Connecticut (pixels whose centre lies in a unit) and stored as Cloud-Optimized GeoTIFFs in metres NAVD88; no other change to the elevations. This is a modified copy, not the original, unaltered NOAA data.",
+   "accessed": "2026-12-17",
+   "accessed_rule": "latest creation date (download) of the source tiles used, on their disks",
+   "verified": "verified_citations.json run 2 (2026-12-17) entry 28 (DAV:10274 (optional)), field citation; status CONFIRMED; identical in the first list"
+  },
+  "ct2023_state": {
+   "text": "CT State GIS Office. (2023). 2023 Lidar Elevation. Retrieved from https://maps.cteco.uconn.edu/data/flight2023/.",
+   "survey": "ct_2023",
+   "record_links": [
+    "https://maps.cteco.uconn.edu/data/flight2023/",
+    "https://www.fisheries.noaa.gov/inport/item/75495",
+    "https://www.fisheries.noaa.gov/inport/item/75570"
+   ],
+   "credits": [
+    "ct_named",
+    "usgs_ack_ct"
+   ],
+   "processing": "Processing for MarshViewer: the NOAA Digital Coast 0.5 m tiles (NAD83(2011) / Connecticut, metres) reprojected to Web Mercator (EPSG:3857) with bilinear resampling to 0.675 m pixels (about 0.5 m on the ground), cut to the USGS conceptual marsh units of Connecticut (pixels whose centre lies in a unit) and stored as Cloud-Optimized GeoTIFFs in metres NAVD88; no other change to the elevations. This is a modified copy, not the original, unaltered NOAA data.",
+   "accessed": "2026-12-17",
+   "accessed_rule": "latest creation date (download) of the source tiles used, on their disks",
+   "verified": "verified_citations.json run 2 (2026-12-17) entry 1 (DAV:10316), field citation; status CONFIRMED (both forms); acknowledgements added; identical in the first list",
+   "form": "CT GIS Office (the state's requested form)",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) per InPort 75495"
+  },
+  "ct2023_noaa": {
+   "text": "OCM Partners, 2026: 2023 CT GIS Office Hydro-Flattened Bare Earth DEM: Connecticut Statewide [InPort metadata record] from 2023-03-22 to 2023-05-07. NOAA Office for Coastal Management, https://www.fisheries.noaa.gov/inport/item/75495.",
+   "survey": "ct_2023",
+   "record_links": [
+    "https://www.fisheries.noaa.gov/inport/item/75495",
+    "https://www.fisheries.noaa.gov/inport/item/75570",
+    "https://maps.cteco.uconn.edu/data/flight2023/"
+   ],
+   "credits": [
+    "ct_named",
+    "usgs_ack_ct"
+   ],
+   "processing": "Processing for MarshViewer: the NOAA Digital Coast 0.5 m tiles (NAD83(2011) / Connecticut, metres) reprojected to Web Mercator (EPSG:3857) with bilinear resampling to 0.675 m pixels (about 0.5 m on the ground), cut to the USGS conceptual marsh units of Connecticut (pixels whose centre lies in a unit) and stored as Cloud-Optimized GeoTIFFs in metres NAVD88; no other change to the elevations. This is a modified copy, not the original, unaltered NOAA data.",
+   "accessed": "2026-12-17",
+   "accessed_rule": "latest creation date (download) of the source tiles used, on their disks",
+   "verified": "verified_citations.json run 2 (2026-12-17) entry 1 (DAV:10316), field citation_alt; status CONFIRMED (both forms); acknowledgements added; identical in the first list",
+   "form": "NOAA record of the copy used (DAV 10316)",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) per InPort 75495"
+  },
+  "usgs_me2021_1m": {
+   "text": "U.S. Geological Survey, 2025, 3D Elevation Program 1-Meter Resolution Digital Elevation Model (ver. USGS 1 Meter ME_MidCoast_2021_B21 tiles (published 20251216)), accessed October 27, 2026 at URL https://prd-tnm.s3.amazonaws.com/index.html?prefix=StagedProducts/Elevation/1m/Projects/ME_MidCoast_2021_B21/",
+   "survey": "usgs_me_midcoast_2021_b21",
+   "record_links": [
+    "https://www.sciencebase.gov/catalog/item/543e6b86e4b0fd76af69cf4c",
+    "https://www.sciencebase.gov/catalog/item/6402dfb6d34e69298812c4a0"
+   ],
+   "credits": [
+    "usgs_tnm"
+   ],
+   "processing": "Processing for MarshViewer: the USGS 1 m tiles (NAD83 / UTM 19N, metres) reprojected to Web Mercator (EPSG:3857) with bilinear resampling to 1.35 m pixels (about 1.0 m on the ground), cut to the USGS conceptual marsh units of Maine (pixels whose centre lies in a unit) and stored as Cloud-Optimized GeoTIFFs in metres NAVD88; no other change to the elevations.",
+   "accessed": "2026-10-27",
+   "accessed_rule": "latest creation date (download) of the source tiles used, on their disks",
+   "verified": "verified_citations.json run 2 (2026-12-17) entry 6 (DAV:10257), field citation; status CONFIRMED; open flag resolved; identical in the first list",
+   "license": "Public domain: \"Map services and data downloaded from The National Map are free and in the public domain.\" (USGS FAQ)"
+  },
+  "usgs_me2022sc_1m": {
+   "text": "U.S. Geological Survey, 2024, 3D Elevation Program 1-Meter Resolution Digital Elevation Model (ver. USGS 1 Meter ME_SouthCentral_B22 tiles (published 20240614)), accessed October 26, 2026 at URL https://prd-tnm.s3.amazonaws.com/index.html?prefix=StagedProducts/Elevation/1m/Projects/ME_SouthCentral_B22/",
+   "survey": "usgs_me_southcentral_b22",
+   "record_links": [
+    "https://www.sciencebase.gov/catalog/item/543e6b86e4b0fd76af69cf4c",
+    "https://www.sciencebase.gov/catalog/item/66716b36d34e84915adb4089"
+   ],
+   "credits": [
+    "usgs_tnm"
+   ],
+   "processing": "Processing for MarshViewer: the USGS 1 m tiles (NAD83 / UTM 19N, metres) reprojected to Web Mercator (EPSG:3857) with bilinear resampling to 1.35 m pixels (about 1.0 m on the ground), cut to the USGS conceptual marsh units of Maine (pixels whose centre lies in a unit) and stored as Cloud-Optimized GeoTIFFs in metres NAVD88; no other change to the elevations.",
+   "accessed": "2026-10-26",
+   "accessed_rule": "latest creation date (download) of the source tiles used, on their disks",
+   "verified": "verified_citations.json run 2 (2026-12-17) entry 7 (WESM:ME_SouthCentral_1_B22), field citation; status CONFIRMED; identical in the first list",
+   "license": "Public domain: \"Map services and data downloaded from The National Map are free and in the public domain.\" (USGS FAQ)"
+  },
+  "usgs_ma2021_opr": {
+   "text": "U.S. Geological Survey, 2022, Original Product Resolution (OPR) Source Digital Elevation Models (DEMs) - USGS National Map 3DEP Downloadable Data Collection (ver. USGS Original Product Resolution MA_CentralEastern_2021_B21 tiles (published 20221012 and 20221013)), accessed November 5, 2026 at URL https://prd-tnm.s3.amazonaws.com/index.html?prefix=StagedProducts/Elevation/OPR/Projects/MA_CentralEastern_2021_B21/",
+   "survey": "usgs_ma_centraleastern_2021_b21",
+   "record_links": [
+    "https://www.sciencebase.gov/catalog/item/530f4226e4b0e7e46bd2c315",
+    "https://www.sciencebase.gov/catalog/item/634a5bddd34e47431c14952b"
+   ],
+   "credits": [
+    "usgs_tnm"
+   ],
+   "processing": "Processing for MarshViewer: the USGS original product resolution 0.5 m tiles (NAD83(2011) / UTM 19N, metres) reprojected to Web Mercator (EPSG:3857) with bilinear resampling to 0.675 m pixels (about 0.5 m on the ground), cut to the USGS conceptual marsh units of Massachusetts (pixels whose centre lies in a unit) and stored as Cloud-Optimized GeoTIFFs in metres NAVD88; no other change to the elevations.",
+   "accessed": "2026-11-05",
+   "accessed_rule": "latest creation date (download) of the source tiles used, on their disks",
+   "verified": "verified_citations.json run 2 (2026-12-17) entry 2 (combo:MA_CentralEastern_2021_all_WU), field citation_alt; status CONFIRMED; identical in the first list",
+   "license": "Public domain: \"Map services and data downloaded from The National Map are free and in the public domain.\" (USGS FAQ)"
+  },
+  "usgs_me2020_1m": {
+   "text": "U.S. Geological Survey, 2021, 3D Elevation Program 1-Meter Resolution Digital Elevation Model (ver. USGS 1 Meter ME_SouthCoastal_2020_A20 tiles (published 20211202)), accessed October 26, 2026 at URL https://prd-tnm.s3.amazonaws.com/index.html?prefix=StagedProducts/Elevation/1m/Projects/ME_SouthCoastal_2020_A20/",
+   "survey": "usgs_me_southcoastal_2020_a20",
+   "record_links": [
+    "https://www.sciencebase.gov/catalog/item/543e6b86e4b0fd76af69cf4c",
+    "https://www.sciencebase.gov/catalog/item/61a9b2f0d34eb622f699ad1e"
+   ],
+   "credits": [
+    "usgs_tnm"
+   ],
+   "processing": "Processing for MarshViewer: the USGS 1 m tiles (NAD83 / UTM 19N, metres) reprojected to Web Mercator (EPSG:3857) with bilinear resampling to 1.35 m pixels (about 1.0 m on the ground), cut to the USGS conceptual marsh units of Maine (pixels whose centre lies in a unit) and stored as Cloud-Optimized GeoTIFFs in metres NAVD88; no other change to the elevations.",
+   "accessed": "2026-10-26",
+   "accessed_rule": "latest creation date (download) of the source tiles used, on their disks",
+   "verified": "verified_citations.json run 2 (2026-12-17) entry 5 (LOCAL:ME_SouthCoastal_2020_usgs1m), field citation; status CONFIRMED; identical in the first list",
+   "license": "Public domain: \"Map services and data downloaded from The National Map are free and in the public domain.\" (USGS FAQ)"
+  },
+  "usgs_nh2019_opr": {
+   "text": "U.S. Geological Survey, 2022, Original Product Resolution (OPR) Source Digital Elevation Models (DEMs) - USGS National Map 3DEP Downloadable Data Collection (ver. USGS Original Product Resolution NH_Coastal_2019_B19 tiles, work unit NH_Coastal_1_2019 (published 20220603)), accessed December 17, 2026 at URL https://prd-tnm.s3.amazonaws.com/index.html?prefix=StagedProducts/Elevation/OPR/Projects/NH_Coastal_2019_B19/NH_Coastal_1_2019/",
+   "survey": "usgs_nh_coastal_2019_b19",
+   "record_links": [
+    "https://www.sciencebase.gov/catalog/item/530f4226e4b0e7e46bd2c315",
+    "https://www.sciencebase.gov/catalog/item/629eed8fd34ec53d276f9a36"
+   ],
+   "credits": [
+    "usgs_tnm"
+   ],
+   "processing": "Processing for MarshViewer: the USGS original product resolution 1.25 ft tiles of work unit NH_Coastal_1_2019 (NAD83(2011) / New Hampshire, US survey feet) reprojected to Web Mercator (EPSG:3857) with bilinear resampling to 0.675 m pixels (about 0.5 m on the ground); elevations converted from US survey feet to metres (x 1200/3937), cut to the USGS conceptual marsh units of Maine and New Hampshire (pixels whose centre lies in a unit) and stored as Cloud-Optimized GeoTIFFs in metres NAVD88; no other change to the elevations.",
+   "accessed": "2026-12-17",
+   "accessed_rule": "latest creation date (download) of the source tiles used, on their disks",
+   "verified": "verified_citations.json run 2 (2026-12-17) entry 4 (WESM:NH_Coastal_1_2019 (also combo:NH_Coastal_2019_all_WU for the Maine edge)), field citation; status CONFIRMED; identical in the first list",
+   "license": "Public domain: \"Map services and data downloaded from The National Map are free and in the public domain.\" (USGS FAQ)"
+  },
+  "nantucket2018": {
+   "text": "OCM Partners, 2026: 2018 Town of Nantucket Lidar DEM: Nantucket Island, MA [InPort metadata record] from 2018-05-01 to 2018-10-15. NOAA Office for Coastal Management, https://www.fisheries.noaa.gov/inport/item/67488.",
+   "survey": "nantucket_2018",
+   "record_links": [
+    "https://www.fisheries.noaa.gov/inport/item/67488",
+    "https://www.fisheries.noaa.gov/inport/item/67485"
+   ],
+   "credits": [
+    "nantucket_named"
+   ],
+   "processing": "Processing (massmarshviewer.com copy, reused here): source tiles mosaicked and cut to the dissolved Massachusetts marsh-unit boundary (holes filled) with nearest-neighbour resampling to EPSG:26919 at about 1 m, elevations converted from US survey feet to metres, then reprojected to Web Mercator (EPSG:3857) at 1.35 m (about 1 m on the ground) with bilinear resampling and stored as a Cloud-Optimized GeoTIFF; metres NAVD88. This is a modified copy, not the original, unaltered NOAA data.",
+   "accessed": "2026-02-10",
+   "accessed_rule": "processing_date of the source DEM (download_single_dataset.py downloads the tiles, builds the DEM and deletes the tiles in one run)",
+   "verified": "verified_citations.json run 2 (2026-12-17) entry 3 (DAV:9552), field citation; status CONFIRMED; identical in the first list"
+  },
+  "usace_ncmp2018": {
+   "text": "Office for Coastal Management, 2026: 2018 USACE NCMP Topobathy Lidar DEM: East Coast (CT, MA, ME, NC, NH, RI, SC)) [InPort metadata record] from 2018-05-09 to 2018-09-05. NOAA Office for Coastal Management, https://www.fisheries.noaa.gov/inport/item/55882.",
+   "survey": "usace_ncmp_2018",
+   "record_links": [
+    "https://www.fisheries.noaa.gov/inport/item/55882"
+   ],
+   "credits": [
+    "jalbtcx"
+   ],
+   "processing": "Processing (massmarshviewer.com copy, reused here): source tiles mosaicked and cut to the dissolved Massachusetts marsh-unit boundary (holes filled) with nearest-neighbour resampling to EPSG:6348 at about 1 m, then reprojected to Web Mercator (EPSG:3857) at 1.35 m (about 1 m on the ground) with bilinear resampling and stored as a Cloud-Optimized GeoTIFF; metres NAVD88. This is a modified copy, not the original, unaltered NOAA data.",
+   "accessed": "2026-02-10",
+   "accessed_rule": "processing_date of the source DEM (download_single_dataset.py downloads the tiles, builds the DEM and deletes the tiles in one run)",
+   "verified": "verified_citations.json run 2 (2026-12-17) entry 13 (DAV:8691), field citation; status CONFIRMED; identical in the first list"
+  },
+  "usgs_me2017_1m": {
+   "text": "U.S. Geological Survey, 2020, 3D Elevation Program 1-Meter Resolution Digital Elevation Model (ver. USGS one meter x64y499, x64y500 and x65y499 ME Eastern B2 2017 (published 20200330)), accessed October 27, 2026 at URL https://prd-tnm.s3.amazonaws.com/index.html?prefix=StagedProducts/Elevation/1m/Projects/ME_Eastern_B2_2017/",
+   "survey": "usgs_me_eastern_b2_2017",
+   "record_links": [
+    "https://www.sciencebase.gov/catalog/item/543e6b86e4b0fd76af69cf4c",
+    "https://www.sciencebase.gov/catalog/item/5ead027c82cefae35a252bdd",
+    "https://www.sciencebase.gov/catalog/item/5ead027c82cefae35a252be3",
+    "https://www.sciencebase.gov/catalog/item/5ead035382cefae35a253015"
+   ],
+   "credits": [
+    "usgs_tnm"
+   ],
+   "processing": "Processing for MarshViewer: the USGS legacy 1 m tiles x64y499, x64y500 and x65y499 (NAD83 / UTM 19N, metres) reprojected to Web Mercator (EPSG:3857) with bilinear resampling to 1.35 m pixels (about 1.0 m on the ground), cut to the USGS conceptual marsh units of Maine (pixels whose centre lies in a unit) and stored as Cloud-Optimized GeoTIFFs in metres NAVD88; no other change to the elevations.",
+   "accessed": "2026-10-27",
+   "accessed_rule": "latest creation date (download) of the source tiles used, on their disks",
+   "verified": "verified_citations.json run 2 (2026-12-17) entry 8 (WESM:ME_Eastern_B2_2017 / ME_Eastern_TL_2017 (4 units near Eastport)), field citation; status CORRECTED; differs from the first list ('U.S. Geological Survey, 2020, 3D Elevation Program 1-Meter Resolution Digital Elevation Model (ver. USGS one meter ME Eastern B2 2017 tiles (published 20200330)), accessed [Month DD, YYYY] at URL https://prd-tnm.s3.amazonaws.com/index.html?prefix=StagedProducts/Elevation/1m/Projects/ME_Eastern_B2_2017/'): the official record decided: the three tiles' metadata titles \"USGS one meter x64y499 ME Eastern B2 2017\", \"USGS one meter x64y500 ME Eastern B2 2017\", \"USGS one meter x65y499 ME Eastern B2 2017\", pubdate 20200330 (USGS metadata saved by the run 2 verification, fetched/usgs/legacy/*_meta.xml); the run 2 form names the three tiles, the first list dropped the tile numbers",
+   "license": "Public domain: \"Map services and data downloaded from The National Map are free and in the public domain.\" (USGS FAQ)"
+  },
+  "ngs_mvn2016": {
+   "text": "Office for Coastal Management, 2026: 2016 NOAA NGS Topobathy Lidar DEM: Marthas Vineyard and Nantucket Island, MA [InPort metadata record] from 2016-10-04 to 2016-11-01. NOAA Office for Coastal Management, https://www.fisheries.noaa.gov/inport/item/51268.",
+   "survey": "ngs_mv_nantucket_2016",
+   "record_links": [
+    "https://www.fisheries.noaa.gov/inport/item/51268"
+   ],
+   "credits": [
+    "noaa"
+   ],
+   "processing": "Processing (massmarshviewer.com copy, reused here): source tiles mosaicked and cut to the dissolved Massachusetts marsh-unit boundary (holes filled) with nearest-neighbour resampling to EPSG:26919 at about 1 m, then reprojected to Web Mercator (EPSG:3857) at 1.35 m (about 1 m on the ground) with bilinear resampling and stored as a Cloud-Optimized GeoTIFF; metres NAVD88. This is a modified copy, not the original, unaltered NOAA data.",
+   "accessed": "2026-02-10",
+   "accessed_rule": "processing_date of the source DEM (download_single_dataset.py downloads the tiles, builds the DEM and deletes the tiles in one run)",
+   "verified": "verified_citations.json run 2 (2026-12-17) entry 20 (DAV:8461), field citation; status CONFIRMED; identical in the first list"
+  },
+  "usgs_ct2016_1m": {
+   "text": "U.S. Geological Survey, 2021, 3D Elevation Program 1-Meter Resolution Digital Elevation Model (ver. USGS 1 Meter CT_Statewide_C16 tiles (published 20211117)), accessed October 26, 2026 at URL https://prd-tnm.s3.amazonaws.com/index.html?prefix=StagedProducts/Elevation/1m/Projects/CT_Statewide_C16/",
+   "survey": "usgs_ct_statewide_c16",
+   "record_links": [
+    "https://www.sciencebase.gov/catalog/item/543e6b86e4b0fd76af69cf4c",
+    "https://www.sciencebase.gov/catalog/item/619c37d9d34eb622f6931faf"
+   ],
+   "credits": [
+    "usgs_tnm"
+   ],
+   "processing": "Processing for MarshViewer: the USGS 1 m tiles (NAD83 / UTM 18N and 19N, metres; each zone warped on its own) reprojected to Web Mercator (EPSG:3857) with bilinear resampling to 1.35 m pixels (about 1.0 m on the ground), cut to the USGS conceptual marsh units of Connecticut (pixels whose centre lies in a unit) and stored as Cloud-Optimized GeoTIFFs in metres NAVD88; no other change to the elevations.",
+   "accessed": "2026-10-26",
+   "accessed_rule": "latest creation date (download) of the source tiles used, on their disks",
+   "verified": "verified_citations.json run 2 (2026-12-17) entry 12 (combo:CT_Statewide_C16_all_WU), field citation; status CONFIRMED; State citation form added; identical in the first list",
+   "license": "Public domain: \"Map services and data downloaded from The National Map are free and in the public domain.\" (USGS FAQ)"
+  },
+  "ct2016_state": {
+   "text": "Capitol Region Council of Governments. (2016). 2016 Lidar Elevation. Retrieved from http://cteco.uconn.edu/data/flight2016/index.htm.",
+   "survey": "usgs_ct_statewide_c16",
+   "record_links": [
+    "http://cteco.uconn.edu/data/flight2016/index.htm"
+   ],
+   "credits": [],
+   "processing": "Processing for MarshViewer: the USGS 1 m tiles (NAD83 / UTM 18N and 19N, metres; each zone warped on its own) reprojected to Web Mercator (EPSG:3857) with bilinear resampling to 1.35 m pixels (about 1.0 m on the ground), cut to the USGS conceptual marsh units of Connecticut (pixels whose centre lies in a unit) and stored as Cloud-Optimized GeoTIFFs in metres NAVD88; no other change to the elevations.",
+   "accessed": "2026-10-26",
+   "accessed_rule": "latest creation date (download) of the source tiles used, on their disks",
+   "verified": "verified_citations.json run 2 (2026-12-17) entry 12 (combo:CT_Statewide_C16_all_WU), field citation_alt, State form; status CONFIRMED; State citation form added; the first list (verify_citations/verified_citations.json) does not carry this form",
+   "form": "State of Connecticut (the state's requested form)"
+  },
+  "usace_ma2015": {
+   "text": "Office for Coastal Management, 2026: 2015 USACE NAE Topobathy Lidar DEM: Massachusetts [InPort metadata record] from 2015-05-26 to 2015-05-30. NOAA Office for Coastal Management, https://www.fisheries.noaa.gov/inport/item/49433.",
+   "survey": "usace_nae_2015_ma",
+   "record_links": [
+    "https://www.fisheries.noaa.gov/inport/item/49433"
+   ],
+   "credits": [
+    "jalbtcx"
+   ],
+   "processing": "Processing (massmarshviewer.com copy, reused here): source tiles mosaicked and cut to the dissolved Massachusetts marsh-unit boundary (holes filled) with nearest-neighbour resampling to EPSG:6318 at about 1 m, then reprojected to Web Mercator (EPSG:3857) at 1.35 m (about 1 m on the ground) with bilinear resampling and stored as a Cloud-Optimized GeoTIFF; metres NAVD88. This is a modified copy, not the original, unaltered NOAA data.",
+   "accessed": "2026-02-10",
+   "accessed_rule": "processing_date of the source DEM (download_single_dataset.py downloads the tiles, builds the DEM and deletes the tiles in one run)",
+   "verified": "verified_citations.json run 2 (2026-12-17) entry 21 (DAV:6261), field citation; status CONFIRMED; identical in the first list"
+  },
+  "usgs_cmgp_sandy": {
+   "text": "U.S. Geological Survey, 2017-2018, Original Product Resolution (OPR) Source Digital Elevation Models (DEMs) - USGS National Map 3DEP Downloadable Data Collection (ver. USGS Original Product Resolution New_England_CMGP_SANDY_LiDAR tiles (published 20170725, 20170922, 20170928 and 20180328)), accessed February 10, 2026 at URL https://prd-tnm.s3.amazonaws.com/index.html?prefix=StagedProducts/Elevation/OPR/Projects/New_England_CMGP_SANDY_LiDAR/",
+   "survey": "usgs_cmgp_sandy_2013",
+   "record_links": [
+    "https://www.sciencebase.gov/catalog/item/530f4226e4b0e7e46bd2c315",
+    "https://www.sciencebase.gov/catalog/item/624e9d28d34e21f827686d01"
+   ],
+   "credits": [
+    "usgs_tnm"
+   ],
+   "processing": "Processing (massmarshviewer.com copy, reused here): source tiles mosaicked and cut to the dissolved Massachusetts marsh-unit boundary (holes filled) with nearest-neighbour resampling to EPSG:26919 at about 1 m, then reprojected to Web Mercator (EPSG:3857) at 1.35 m (about 1 m on the ground) with bilinear resampling and stored as a Cloud-Optimized GeoTIFF; metres NAVD88.",
+   "accessed": "2026-02-10",
+   "accessed_rule": "processing_date of the source DEM (download_single_dataset.py downloads the tiles, builds the DEM and deletes the tiles in one run)",
+   "verified": "verified_citations.json run 2 (2026-12-17) entry 15 (combo:CMGP_Sandy_2013_14_all_WU), field citation; status CONFIRMED with notes; identical in the first list",
+   "license": "Public domain: \"Map services and data downloaded from The National Map are free and in the public domain.\" (USGS FAQ)"
+  },
+  "usace_newbury2014": {
+   "text": "Office for Coastal Management, 2026: 2014 USACE NAE Topobathy Lidar DEM: Newbury, MA [InPort metadata record] from 2014-11-18 to 2014-11-20. NOAA Office for Coastal Management, https://www.fisheries.noaa.gov/inport/item/64731.",
+   "survey": "usace_nae_2014_newbury",
+   "record_links": [
+    "https://www.fisheries.noaa.gov/inport/item/64731"
+   ],
+   "credits": [
+    "jalbtcx"
+   ],
+   "processing": "Processing (massmarshviewer.com copy, reused here): source tiles mosaicked and cut to the dissolved Massachusetts marsh-unit boundary (holes filled) with nearest-neighbour resampling to EPSG:6318 at about 1 m, then reprojected to Web Mercator (EPSG:3857) at 1.35 m (about 1 m on the ground) with bilinear resampling and stored as a Cloud-Optimized GeoTIFF; metres NAVD88. This is a modified copy, not the original, unaltered NOAA data.",
+   "accessed": "2026-02-10",
+   "accessed_rule": "processing_date of the source DEM (download_single_dataset.py downloads the tiles, builds the DEM and deletes the tiles in one run)",
+   "verified": "verified_citations.json run 2 (2026-12-17) entry 18 (DAV:9295), field citation; status CONFIRMED; identical in the first list"
+  },
+  "usace_ma2013oct": {
+   "text": "Office for Coastal Management, 2026: 2013 USACE NAE Topobathy Lidar DEM: Cuttyhunk, Marshfield, Menemsha, and Nantucket, MA [InPort metadata record] from 2013-09-28 to 2013-10-01. NOAA Office for Coastal Management, https://www.fisheries.noaa.gov/inport/item/65424.",
+   "survey": "usace_nae_2013_ma_autumn",
+   "record_links": [
+    "https://www.fisheries.noaa.gov/inport/item/65424"
+   ],
+   "credits": [
+    "jalbtcx"
+   ],
+   "processing": "Processing (massmarshviewer.com copy, reused here): source tiles mosaicked and cut to the dissolved Massachusetts marsh-unit boundary (holes filled) with nearest-neighbour resampling to EPSG:6318 at about 1 m, then reprojected to Web Mercator (EPSG:3857) at 1.35 m (about 1 m on the ground) with bilinear resampling and stored as a Cloud-Optimized GeoTIFF; metres NAVD88. This is a modified copy, not the original, unaltered NOAA data.",
+   "accessed": "2026-02-10",
+   "accessed_rule": "processing_date of the source DEM (download_single_dataset.py downloads the tiles, builds the DEM and deletes the tiles in one run)",
+   "verified": "verified_citations.json run 2 (2026-12-17) entry 17 (DAV:9358), field citation; status CONFIRMED; identical in the first list"
+  },
+  "usace_ma2013jun": {
+   "text": "Office for Coastal Management, 2026: 2013 USACE NAE Topobathy Lidar DEM: Massachusetts [InPort metadata record] from 2013-06-13 to 2013-06-21. NOAA Office for Coastal Management, https://www.fisheries.noaa.gov/inport/item/65415.",
+   "survey": "usace_nae_2013_ma_june",
+   "record_links": [
+    "https://www.fisheries.noaa.gov/inport/item/65415"
+   ],
+   "credits": [
+    "jalbtcx"
+   ],
+   "processing": "Processing (massmarshviewer.com copy, reused here): source tiles mosaicked and cut to the dissolved Massachusetts marsh-unit boundary (holes filled) with nearest-neighbour resampling to EPSG:6318 at about 1 m, then reprojected to Web Mercator (EPSG:3857) at 1.35 m (about 1 m on the ground) with bilinear resampling and stored as a Cloud-Optimized GeoTIFF; metres NAVD88. This is a modified copy, not the original, unaltered NOAA data.",
+   "accessed": "2026-02-10",
+   "accessed_rule": "processing_date of the source DEM (download_single_dataset.py downloads the tiles, builds the DEM and deletes the tiles in one run)",
+   "verified": "verified_citations.json run 2 (2026-12-17) entry 16 (DAV:9357), field citation; status CONFIRMED; identical in the first list"
+  },
+  "usace_ncmp2011": {
+   "text": "Office for Coastal Management, 2026: 2011 USACE NCMP Topobathy Lidar DEM: MA & NH [InPort metadata record] from 2011-09-25 to 2011-09-30. NOAA Office for Coastal Management, https://www.fisheries.noaa.gov/inport/item/65839.",
+   "survey": "usace_ncmp_2011_ma_nh",
+   "record_links": [
+    "https://www.fisheries.noaa.gov/inport/item/65839"
+   ],
+   "credits": [
+    "jalbtcx"
+   ],
+   "processing": "Processing (massmarshviewer.com copy, reused here): source tiles mosaicked and cut to the dissolved Massachusetts marsh-unit boundary (holes filled) with nearest-neighbour resampling to EPSG:4269 at about 1 m, then reprojected to Web Mercator (EPSG:3857) at 1.35 m (about 1 m on the ground) with bilinear resampling and stored as a Cloud-Optimized GeoTIFF; metres NAVD88. This is a modified copy, not the original, unaltered NOAA data.",
+   "accessed": "2026-02-10",
+   "accessed_rule": "processing_date of the source DEM (download_single_dataset.py downloads the tiles, builds the DEM and deletes the tiles in one run)",
+   "verified": "verified_citations.json run 2 (2026-12-17) entry 19 (DAV:9430), field citation; status CONFIRMED; identical in the first list"
+  },
+  "usace_ncmp2010": {
+   "text": "Office for Coastal Management, 2026: 2010 USACE NCMP Topobathy Lidar DEM: Northeast Atlantic Coast (CT, MA, ME, NH, RI) [InPort metadata record] from 2010-05-24 to 2010-07-10. NOAA Office for Coastal Management, https://www.fisheries.noaa.gov/inport/item/66503.",
+   "survey": "usace_ncmp_2010",
+   "record_links": [
+    "https://www.fisheries.noaa.gov/inport/item/66503"
+   ],
+   "credits": [
+    "jalbtcx"
+   ],
+   "processing": "Processing (massmarshviewer.com copy, reused here): source tiles mosaicked and cut to the dissolved Massachusetts marsh-unit boundary (holes filled) with nearest-neighbour resampling to EPSG:4269 at about 1 m, then reprojected to Web Mercator (EPSG:3857) at 1.35 m (about 1 m on the ground) with bilinear resampling and stored as a Cloud-Optimized GeoTIFF; metres NAVD88. This is a modified copy, not the original, unaltered NOAA data.",
+   "accessed": "2026-02-10",
+   "accessed_rule": "processing_date of the source DEM (download_single_dataset.py downloads the tiles, builds the DEM and deletes the tiles in one run)",
+   "verified": "verified_citations.json run 2 (2026-12-17) entry 14 (DAV:9447), field citation; status CONFIRMED; identical in the first list"
+  }
+ },
+ "zstar_sources": {
+  "noaa_vdatum": {
+   "item": "NOAA VDatum tidal datums, epoch 1983-2001 (regional grids MENHMAgome23_8301, NYNJhbr34_8301 and RICTbis44_8301): mean sea level and mean high water of every marsh unit",
+   "text": "Office of Coast Survey, 2026: Vertical Datum Transformation [InPort metadata record], https://www.fisheries.noaa.gov/inport/item/39987.",
+   "record_links": [
+    "https://www.fisheries.noaa.gov/inport/item/39987",
+    "https://vdatum.noaa.gov/welcome.html"
+   ],
+   "note": "Tide levels of each marsh unit from NOAA VDatum (epoch 1983-2001): MSL from VDatum at a point inside the unit, or, where VDatum has no value there, the median of the VDatum values of its pools or an inverse-distance mean of nearby VDatum values; MHW from VDatum at nearby pools, carried to the unit by inverse distance (in Massachusetts scaled to the USGS mean tidal range of the unit). z* = (E - MSL) / (MHW - MSL): 0 at mean sea level, 1 at mean high water. Each pixel uses its own unit.",
+   "verified": "port plan 2026-12-17 (session cda61ff5, InPort 39987 \"Short Metadata Record Citation\" form); year accessed = download of the VDatum regional grids (vdatum_regional.zip, created on its disk 2026-02-26)",
+   "states": [
+    "ME",
+    "NH",
+    "MA",
+    "CT"
+   ]
+  },
+  "usgs_mn_ma": {
+   "item": "Mean tidal range of marsh units in Massachusetts salt marshes (Massachusetts MHW = USGS mean tidal range x the unit's VDatum ratio of mean high water to mean tidal range)",
+   "text": "Ackerman, K.V., Defne, Z., and Ganju, N.K., 2021, Geospatial Characterization of Salt Marshes for Massachusetts: U.S. Geological Survey data release, https://doi.org/10.5066/P97E086F.",
+   "record_links": [
+    "https://www.sciencebase.gov/catalog/item/60f99371d34e3ccd82fe3fd7",
+    "https://doi.org/10.5066/P97E086F"
+   ],
+   "verified": "port plan 2026-12-17 (session cda61ff5, ScienceBase record opened)",
+   "states": [
+    "MA"
+   ]
+  }
+ },
+ "unit_sources": {
+  "ME": {
+   "text": "Ackerman, K.V., Defne, Z., and Ganju, N.K., 2024, Geospatial characterization of salt marshes in Maine: U.S. Geological Survey data release, https://doi.org/10.5066/P9FRGLB0.",
+   "record_links": [
+    "https://www.sciencebase.gov/catalog/item/657b3ac7d34e952b2274ba98"
+   ],
+   "title": "Geospatial characterization of salt marshes in Maine",
+   "verified": "ScienceBase release record 657b3ac7d34e952b2274ba98, \"citation\" field, word for word (copy saved 2026-12-17, sb_ME_item.json)"
+  },
+  "NH": {
+   "text": "Ackerman, K.V., Defne, Z., and Ganju, N.K., 2026, Geospatial characterization of New Hampshire salt marshes: U.S. Geological Survey data release, https://doi.org/10.5066/P1ZPM9EQ.",
+   "record_links": [
+    "https://www.sciencebase.gov/catalog/item/6a1f36bbb66b018da518f5bb"
+   ],
+   "title": "Geospatial characterization of New Hampshire salt marshes",
+   "verified": "ScienceBase release record 6a1f36bbb66b018da518f5bb, \"citation\" field, word for word (copy saved 2026-12-17, sb_NH_item.json)"
+  },
+  "MA": {
+   "text": "Ackerman, K.V., Defne, Z., and Ganju, N.K., 2021, Geospatial Characterization of Salt Marshes for Massachusetts: U.S. Geological Survey data release, https://doi.org/10.5066/P97E086F.",
+   "record_links": [
+    "https://www.sciencebase.gov/catalog/item/60f79c4dd34e9143a4ba4e04"
+   ],
+   "title": "Geospatial Characterization of Salt Marshes for Massachusetts",
+   "verified": "ScienceBase release record 60f79c4dd34e9143a4ba4e04, \"citation\" field, word for word (copy saved 2026-12-17, sb_MA_item.json)"
+  },
+  "CT": {
+   "text": "Ackerman, K.V., Defne, Z., and Ganju, N.K., 2023, Geospatial characterization of salt marshes in Connecticut (ver. 2.0, April 2024): U.S. Geological Survey data release, https://doi.org/10.5066/P96QND48.",
+   "record_links": [
+    "https://www.sciencebase.gov/catalog/item/64c406bdd34e70357a33d413"
+   ],
+   "title": "Geospatial characterization of salt marshes in Connecticut (ver. 2.0, April 2024)",
+   "verified": "ScienceBase release record 64c406bdd34e70357a33d413, \"citation\" field, word for word (copy saved 2026-12-17, sb_CT_item.json)"
+  }
+ },
+ "method": "Citation texts copied word for word from the verified list of 2026-12-17 (run 2) with the access date filled in; see each entry's \"verified\". Marsh unit citations: the \"citation\" field of each state's USGS release record (unit_sources). Credit lines from the records' requests. Processing notes describe the changes made to the data (USGS use constraint; NOAA open-data terms)."
+}

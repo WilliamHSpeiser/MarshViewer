@@ -38,7 +38,8 @@ Sources:
 
 Order of the builds: this script, build_hydrology_features.py, build_pools_v4.py, build_pool_slopes.py --version v2 and --version v4,
 build_uvvr_unit_means.py; then scripts/publish_data.sh and a DATA_VERSION bump in massmarsh/core.js.
-  citations  the USGS metadata next to each state's unit shapefile (UMass_SaltMarsh/Data/GIS_Data/MarshUnits/CMU_<ST>/*.xml)
+  citations  the "citation" field of each state's USGS release record on ScienceBase, word for word (2026-12-18; until then they were
+             composed from the FGDC metadata next to each state's unit shapefile and lacked CT's "(ver. 2.0, April 2024)")
 
 Env Chapter3:  python scripts/build_hydrology_data.py
 Memory: the pool inventory is read once (about 300 MB on disk, 205,760 polygons); single process, no workers.
@@ -56,11 +57,12 @@ HYDRO = '/home/williamcoast/Desktop/Projects/Channel_Work/output_polygons/Novemb
 VIEWER_POOLS = '/home/williamcoast/GEE_Scripts/WebApps/enviroviewer-site/data/pool-viewer/pools/{st}.geojson'
 STATES = ['ME', 'NH', 'MA', 'CT']
 SKIPPED = {'RI': 'no conceptual marsh units available', 'VT': 'no salt marsh'}
-CITATIONS = {   # from the FGDC metadata of each USGS data release (origin, larger-work pubdate and title, DOI)
-    'ME': 'Ackerman, K.V., Defne, Z., and Ganju, N.K. (2024). Geospatial characterization of salt marshes in Maine (Conceptual marsh units of Maine salt marshes). U.S. Geological Survey data release, https://doi.org/10.5066/P9FRGLB0',
-    'NH': 'Ackerman, K.V., Defne, Z., and Ganju, N.K. (2026). Geospatial characterization of New Hampshire salt marshes (Conceptual marsh units of New Hampshire salt marshes). U.S. Geological Survey data release, https://doi.org/10.5066/P1ZPM9EQ',
-    'MA': 'Ackerman, K.V., Defne, Z., and Ganju, N.K. (2021). Geospatial Characterization of Salt Marshes for Massachusetts (Conceptual marsh units of Massachusetts salt marshes). U.S. Geological Survey data release, https://doi.org/10.5066/P97E086F',
-    'CT': 'Ackerman, K.V., Defne, Z., and Ganju, N.K. (2023). Geospatial characterization of salt marshes in Connecticut (Conceptual marsh units of Connecticut salt marshes). U.S. Geological Survey data release, https://doi.org/10.5066/P96QND48',
+CITATIONS = {   # the "citation" field of each state's USGS release record on ScienceBase, word for word (2026-12-18; items 657b3ac7d34e952b2274ba98,
+                # 6a1f36bbb66b018da518f5bb, 60f79c4dd34e9143a4ba4e04, 64c406bdd34e70357a33d413; CT is version 2.0 of April 2024)
+    'ME': 'Ackerman, K.V., Defne, Z., and Ganju, N.K., 2024, Geospatial characterization of salt marshes in Maine: U.S. Geological Survey data release, https://doi.org/10.5066/P9FRGLB0.',
+    'NH': 'Ackerman, K.V., Defne, Z., and Ganju, N.K., 2026, Geospatial characterization of New Hampshire salt marshes: U.S. Geological Survey data release, https://doi.org/10.5066/P1ZPM9EQ.',
+    'MA': 'Ackerman, K.V., Defne, Z., and Ganju, N.K., 2021, Geospatial Characterization of Salt Marshes for Massachusetts: U.S. Geological Survey data release, https://doi.org/10.5066/P97E086F.',
+    'CT': 'Ackerman, K.V., Defne, Z., and Ganju, N.K., 2023, Geospatial characterization of salt marshes in Connecticut (ver. 2.0, April 2024): U.S. Geological Survey data release, https://doi.org/10.5066/P96QND48.',
 }
 EQ_AREA = 5070                      # CONUS Albers, metres: areas, simplification tolerances and the pool / unit overlay
 UNIT_TOL_M, UNIT_MIN_HOLE_M2, UNIT_MIN_PART_M2 = 5, 500, 250   # display units only; tested 2026-12-08: 2.5 M vertices -> 0.77 M, area -0.4 %

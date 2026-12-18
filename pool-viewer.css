@@ -84,6 +84,10 @@ html, body { height: 100%; margin: 0; }
 .pv-map-opacity { position: absolute; bottom: 26px; left: 50%; z-index: 800; background: rgba(255,255,255,0.88); padding: 5px 10px; border-radius: 4px; box-shadow: 0 1px 4px rgba(0,0,0,0.3); font: 12px Roboto, sans-serif; color: #333; }
 .pv-map-opacity-row { display: flex; align-items: center; gap: 8px; margin: 3px 0; white-space: nowrap; }
 .pv-map-opacity-row input[type=range] { width: 150px; margin: 0; vertical-align: middle; }
+/* 2026-12-17: never wider than the map (phones): a long layer name pushes the slider onto a second line instead of off the map */
+.pv-map-opacity { max-width: calc(100% - 16px); box-sizing: border-box; }
+.pv-map-opacity-row { flex-wrap: wrap; }
+.pv-map-opacity-title { white-space: normal; }
 .pv-map-opacity-title { font-weight: bold; margin-right: 2px; }
 .pv-map-opacity-label { min-width: 48px; text-align: right; }
 .pv-map-opacity-val { width: 24px; text-align: right; }

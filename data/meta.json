@@ -44,7 +44,7 @@
  "units_source": "all_marsh_units.gpkg",
  "pools_source": "ne_flagship_2of3_8state_bldgfiltered.gpkg",
  "pool_id_source": "pool_state_geo_2026-10-20.csv",
- "slopes_source": "Landsat 5-9 MNDWI per day, mean over the pool's cube pixels (pixel centres inside the full-resolution polygon, else the stored pixel nearest its centroid within 2 pixels; every UTM zone of the cube), from 1985; least-squares slope per year of the summer (June-August) values, at least 14 scenes (sl, t, sig, n, tr), and of all values (sly, ty, sigy, ny, try): the MassMarsh Pool Viewer method (fill_pool_series_from_cube.py, recompute_pool_slopes.py); cube pixel_cube_marshviewer, 2026-12-18 01:37 UTC",
+ "slopes_source": "Landsat 5-9 MNDWI per day, mean over the pool's cube pixels (pixel centres inside the full-resolution polygon, else the stored pixel nearest its centroid within 2 pixels; every UTM zone of the cube), from 1985; least-squares slope per year of the summer (June-August) values, at least 14 scenes (sl, t, sig, n, tr), and of all values (sly, ty, sigy, ny, try): the MassMarsh Pool Viewer method (fill_pool_series_from_cube.py, recompute_pool_slopes.py); cube pixel_cube_marshviewer, 2026-12-18 02:30 UTC",
  "connected_source": "hydrology_ME_NH_MA_RI_CT.gpkg: c = 1 where the pool is within 1 m of a mapped channel or ditch (class 'connected pool')",
  "pool_unit_link": "u = ids of the marsh units (vegetated and unvegetated parts merged by FID_CMU) a pool polygon intersects (full-resolution shapes, EPSG:5070)",
  "pools_v4": {
