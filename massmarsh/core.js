@@ -145,7 +145,7 @@ window.MM = (function () {
       });
     });
   }
-  var DATA_VERSION = '20261215a';          // bumped when the site data files change (published with scripts/publish_data.sh)
+  var DATA_VERSION = '20261217e';          // bumped when the site data files change (published with scripts/publish_data.sh)
   // Server failover. A rebooting server answers nothing for minutes, and a browser waits about two minutes (Linux) or 20 s (Windows)
   // for such a connection. Every request to the servers therefore gives up when no response headers arrive within HEADERS_MS (the
   // body may then take as long as it needs), and the probes that pick a server give up after PROBE_MS (as massmarshviewer.com).

@@ -43,7 +43,7 @@ pending tile is pending; the run refuses to write unless --allow-incomplete is g
 for pending pools (the index.json "slopes" block says how many). The final pass needs the complete cube: cube_meta.json present, no
 pending tile and at least --expect-tiles (default 88, the marshviewer profile) built tiles.
 
-Outputs: the pool files in place (data/pools/<ST>.geojson, data/pools_v4/<ST>.geojson.gz; other properties and geometry untouched),
+Outputs: the pool files in place (data/pools/<ST>.geojson.gz, data/pools_v4/<ST>.geojson.gz; other properties and geometry untouched),
 a "slopes" block in their index.json, and the slope source text in data/meta.json.
 
 Env Chapter3:  python scripts/build_pool_slopes.py --version v2|v4 [--cube DIR] [--zones 18,19,20] [--allow-incomplete]
@@ -69,7 +69,7 @@ WORK = os.path.expanduser('~/.cache/marshviewer/pool_slopes')
 RES, TILE, BLOCK = 30, 30000, 8                # cube grid (build_pixel_cube.py): 30 m pixels, 30 km tiles, 8 x 8 pixel blocks
 FIRST_DAY = 366                                # 1985-01-01 (series_for drops day < 366)
 EPOCH = datetime.date(1984, 1, 1); MIN_N = 14  # recompute_pool_slopes.py
-VERSIONS = {'v2': dict(dir='pools', ext='.geojson'), 'v4': dict(dir='pools_v4', ext='.geojson.gz')}
+VERSIONS = {'v2': dict(dir='pools', ext='.geojson.gz'), 'v4': dict(dir='pools_v4', ext='.geojson.gz')}
 FIELDS = {'summer': ('sl', 't', 'sig', 'n', 'tr'), 'all': ('sly', 'ty', 'sigy', 'ny', 'try')}
 EMPTY = {'sl': None, 't': None, 'sig': 0, 'n': 0, 'tr': 'no data', 'sly': None, 'ty': None, 'sigy': 0, 'ny': 0, 'try': 'no data'}
 ORDER = ['pid', 'st', 'a', 'sl', 't', 'sig', 'n', 'tr', 'sly', 'ty', 'sigy', 'ny', 'try', 'u', 'c', 'px']

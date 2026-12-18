@@ -14,7 +14,7 @@ Outputs (data/, served with the site):
                        st, fid (FID_CMU of the USGS file), a (area of the full merged shape, m2).
                        Pool membership (u in the pool files) is computed on the full-resolution merged units, not on these.
   units/index.json     {states: {ST: {file, n, bbox}}, citations: {ST: text}, generated}
-  pools/<ST>.geojson   pools whose geographic state is ST, 1 m simplified, 6 decimals. Properties: pid (pool_idx of
+  pools/<ST>.geojson.gz  pools whose geographic state is ST (gzip), 1 m simplified, 6 decimals. Properties: pid (pool_idx of
                        pool_state_geo_2026-10-20.csv, the id of the unfiltered pool inventory; not a row number), st, a (area_m2),
                        sl (Landsat MNDWI slope, MNDWI/yr, summer Jun-Aug scenes 1985-2026, the Pool Viewer's default colouring), t,
                        sig (0/1, |t| >= 2), n (summer scenes), u ([uid, ...]: the marsh units the pool polygon intersects, any state;
@@ -73,6 +73,15 @@ def clean(v):
     if isinstance(v, (np.integer,)): return int(v)
     if isinstance(v, (float, np.floating)): return None if not np.isfinite(v) else float(v)
     return v
+
+
+def dump_geojson_gz(gdf, path, ndigits):
+    """dump_geojson to a temporary file, then gzip it (mtime 0, level 9: identical content gives identical bytes); the browser core unpacks it."""
+    import gzip
+    tmp = path + '.plain.tmp'; n, dropped = dump_geojson(gdf, tmp, ndigits); raw = open(tmp, 'rb').read(); os.remove(tmp)
+    with open(path + '.tmp', 'wb') as fo:
+        with gzip.GzipFile(filename='', mode='wb', fileobj=fo, mtime=0, compresslevel=9) as gz: gz.write(raw)
+    os.replace(path + '.tmp', path); return n, dropped
 
 
 def dump_geojson(gdf, path, ndigits):
@@ -215,8 +224,8 @@ def main():
               'simplify_m': 1, 'coordinate_decimals': 6, 'states': {}}
     counts = {}
     for s in STATES:
-        g = pw[pw.st == s]; n, dropped = dump_geojson(g, os.path.join(OUT, 'pools', f'{s}.geojson'), 6)
-        b = g.total_bounds; pindex['states'][s] = {'file': f'{s}.geojson', 'n': n, 'bbox': [round(float(v), 5) for v in b]}
+        g = pw[pw.st == s]; n, dropped = dump_geojson_gz(g, os.path.join(OUT, 'pools', f'{s}.geojson.gz'), 6)   # gzip: marsh01 serves no compression (2026-12-17)
+        b = g.total_bounds; pindex['states'][s] = {'file': f'{s}.geojson.gz', 'n': n, 'bbox': [round(float(v), 5) for v in b]}
         counts[s] = {'pools': n, 'pools_with_slope': int(g.sl.notna().sum()), 'pools_in_a_unit': int((g.u.str.len() > 0).sum()), 'connected_pools': int(g.c.sum()), 'units': uindex['states'][s]['n']}
         print(f'  pools {s}: {n:,} written, {counts[s]["pools_with_slope"]:,} with a slope, {counts[s]["pools_in_a_unit"]:,} touching a marsh unit' + (f', {dropped} dropped after rounding' if dropped else ''), flush=True)
     json.dump(pindex, open(os.path.join(OUT, 'pools', 'index.json'), 'w'), indent=1)
