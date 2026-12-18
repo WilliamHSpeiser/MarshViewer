@@ -5,6 +5,26 @@
  * Esri World Imagery Wayback time slider (wb*, basemapItems) instead of the MassMarsh imagery catalogue. The notes
  * below describe the MassMarsh data layout the tool modules were written for and are kept for the port of the tools.
  *
+ * 2026-12-17: the MarshViewer Landsat pixel cube (build_pixel_cube.py --profile marshviewer: UTM zones 18, 19 and 20, mask =
+ * the marsh units of ME/NH/MA/CT + the v2 and v4 pools) is read from window.MM_HOSTS (index.html: the marshviewer/ folder on
+ * marsh01, marsh02's mirror as the fallback; ?local=1 reads data/server/pixel_cube, a git-ignored symlink to the local cube).
+ *  - Requests to the cube hosts go through serverFetch / probeHost / serverFailover, ported from massmarshviewer.com
+ *    (MassMarsh-Portal-Test core.js): no answer within 15 s (8 s for the probes) or a server error moves to the other host.
+ *    The hosts are probed in parallel at load; the cube index is the probe. No Sentinel-2 cube and no version.json are
+ *    requested: the data stamp of the block URLs is the newest 'built' time of the cube index.
+ *  - Every cube function is zone-aware. A tile's zone is the zone of the Landsat path_rows it holds, not that of the place:
+ *    Connecticut has blocks in zone 18 (paths 13/14) and zone 19 (paths 11/12), eastern Maine in zones 19 and 20 (path 9), so
+ *    lookups try every zone of the index and series merge the scenes of all zones (toUtm/fromUtm/gridMask/selectionMask take
+ *    a zone, default 19; cubeLocateAll, zonesFor, blockListed, tileZone; cubePixelsInMask keeps the mask's zone).
+ *  - pixelListSeries(px): a pool's series rebuilt from its pixel list exactly as scripts/build_pool_slopes.py computes the pool
+ *    slopes (see the function); its pixel count is meanSeries' (the largest per-zone count, not the length of px). meanSeries:
+ *    optional fromDay, failed-block count, zone-aware counts.
+ *  - load('pools_v4') reads the v4 pools (data/pools_v4, same index structure as data/pools); getJSON unpacks gzip bytes
+ *    (readJSON: the .geojson.gz files are served without Content-Encoding). fetchJSON appends ?v= with '&' after a query. A browser
+ *    without DecompressionStream gets a plain error (clientError) and no switch to marsh02: the servers are fine.
+ *  - seriesPanel option minTrendObs: the main chart's trend line only with at least that many points (the Hydrology Viewer's pool
+ *    pop-up passes 14, the rule of the stored pool slopes, so a pool without a growth rate shows no trend line); default unchanged.
+ *
  * MassMarsh Remote Sensing Portal -- shared core for the server-native re-implementation of the Earth Engine app.
  *
  * One Leaflet map, one 420 px side panel and one assessment-area selection step shared by every tool, as in
@@ -25,9 +45,9 @@
 window.MM = (function () {
   'use strict';
 
-  // MarshViewer has no satellite data server yet: the northeast-wide cube is not published, so no cube is requested at load. The MassMarsh
-  // (Massachusetts only) hosts are 'https://marsh01.ecs.umass.edu/web/massmarsh_rs/' and 'https://marsh02.ecs.umass.edu:8443/share/massmarsh_rs/';
-  // a page can set window.MM_HOSTS = [...] before this script to point the core at a server.
+  // Satellite data server (the Landsat pixel cube in <host>pixel_cube/): index.html sets window.MM_HOSTS = the marshviewer/ folder on
+  // marsh01 (NAS copy) and marsh02's mirror of it, the first answering host serves the cube. Without MM_HOSTS no cube is requested.
+  // (The MassMarsh hosts, Massachusetts only, are 'https://marsh01.ecs.umass.edu/web/massmarsh_rs/' and 'https://marsh02.ecs.umass.edu:8443/share/massmarsh_rs/'.)
   var HOSTS = window.MM_HOSTS || [];
   var LOCAL = /[?&]local=1/.test(location.search);           // workstation copies instead of the servers
   // Site data (units, pools, hydro, vegfrac_units, wayback) is served the same way as massmarshviewer.com's data (since 2026-12-17):
@@ -54,7 +74,10 @@ window.MM = (function () {
     ditches: 'Ditch data citation: Peck, E. K., Walker, J. E., Ackerman, K. V., Carr, J., Correll, M. D., Defne, Z., ... & Yellen, B. (2025). Distribution and disturbances of ditches across salt marshes of the Northeast US with implications for management and restoration. Journal of Environmental Management, 376, 124444.',
     uvvr: 'Vegetated fraction / UVVR: Ganju, N.K., Couvillion, B.R., Defne, Z., and Ackerman, K.V. (2022). Development and application of Landsat-based wetland vegetation cover and unvegetated-vegetated marsh ratio (UVVR) for the conterminous United States. Estuaries and Coasts, 45, 1861-1878.'
   };
+  // UTM zones of the pixel cube tiles (z18_*, z19_*, z20_*): the zone of the Landsat path_rows a tile holds
+  proj4.defs('EPSG:32618', '+proj=utm +zone=18 +datum=WGS84 +units=m +no_defs');
   proj4.defs('EPSG:32619', '+proj=utm +zone=19 +datum=WGS84 +units=m +no_defs');
+  proj4.defs('EPSG:32620', '+proj=utm +zone=20 +datum=WGS84 +units=m +no_defs');
   // pixel-series cubes on the MassMarsh servers, one per sensor: same 30 km tiles and 8 x 8 blocks, different grids
   var CUBES = {
     'Landsat': { dir: 'pixel_cube/', res: 30, npix: 1000, code: 'LS' },
@@ -101,29 +124,62 @@ window.MM = (function () {
   // Pools: every flagship pool of the ten states, published per geographic state on the MassMarsh servers (pools/<ST>.geojson +
   // pools/index.json; workstation copies under data/pool-viewer/pools for ?local=1). load('pools') merges the state files whose extent
   // touches the current selection (plus a margin), so Massachusetts work loads MA and its neighbours only.
-  var poolFiles = {}, poolIndex = null;
-  function dataV() { return S.dataStamp || DATA_VERSION; }   // server-side data stamp (marsh01 version.json, written by the satellite update) or the code version
-  function poolsUrl(name) { return DATA.base + 'pools/' + name; }   // MarshViewer: per-state pool files in the repo (scripts/build_hydrology_data.py); MassMarsh read them from its servers
-  function loadPoolsFor(bbox) {
-    if (!poolIndex) poolIndex = getJSON(poolsUrl('index.json')).catch(function (e) { poolIndex = null; throw e; });
-    return poolIndex.then(function (idx) {
+  // MarshViewer: two pool versions with the same index structure, load('pools') = v2 (data/pools/<ST>.geojson) and load('pools_v4') = v4
+  // (data/pools_v4/<ST>.geojson.gz, scripts/build_pools_v4.py; gzip bytes are unpacked by readJSON). pids are per version.
+  var poolFiles = {}, poolIndex = {};                         // per version folder ('pools/', 'pools_v4/')
+  function dataV() { return S.dataStamp || DATA_VERSION; }   // server-side data stamp (the newest 'built' time of the cube index, see serverReady) or the code version
+  function poolsUrl(name, dir) { return DATA.base + (dir || 'pools/') + name; }   // MarshViewer: per-state pool files in the repo (scripts/build_hydrology_data.py); MassMarsh read them from its servers
+  function loadPoolsFor(bbox, dir) {
+    dir = dir || 'pools/'; var files = poolFiles[dir] = poolFiles[dir] || {};
+    if (!poolIndex[dir]) poolIndex[dir] = getJSON(poolsUrl('index.json', dir)).catch(function (e) { delete poolIndex[dir]; throw e; });
+    return poolIndex[dir].then(function (idx) {
       var pad = 0.05; var b = [bbox[0] - pad, bbox[1] - pad, bbox[2] + pad, bbox[3] + pad];
       var states = Object.keys(idx.states).filter(function (st) { return bboxIntersects(idx.states[st].bbox, b); });   // every state the selection touches (MassMarsh: Massachusetts only)
       return Promise.all(states.map(function (st) {
-        if (!poolFiles[st]) poolFiles[st] = getJSON(poolsUrl(idx.states[st].file)).catch(function (e) { delete poolFiles[st]; throw e; });
-        return poolFiles[st];
+        if (!files[st]) files[st] = getJSON(poolsUrl(idx.states[st].file, dir)).catch(function (e) { delete files[st]; throw e; });
+        return files[st];
       })).then(function (fcs) {
-        var d = { type: 'FeatureCollection', features: [], byPid: {}, states: states };
+        var d = { type: 'FeatureCollection', features: [], byPid: {}, states: states, version: dir.replace(/\/$/, '') };
         fcs.forEach(function (fc) { fc.features.forEach(function (f) { d.features.push(f); d.byPid[f.properties.pid] = f; }); });
         return d;
       });
     });
   }
   var DATA_VERSION = '20261215a';          // bumped when the site data files change (published with scripts/publish_data.sh)
-  function fetchTimed(u, ms, opts) {        // a rebooting server answers nothing and fetch would wait about 2 minutes: give up after ms without response headers
+  // Server failover. A rebooting server answers nothing for minutes, and a browser waits about two minutes (Linux) or 20 s (Windows)
+  // for such a connection. Every request to the servers therefore gives up when no response headers arrive within HEADERS_MS (the
+  // body may then take as long as it needs), and the probes that pick a server give up after PROBE_MS (as massmarshviewer.com).
+  var PROBE_MS = 8000, HEADERS_MS = 15000;
+  function fetchTimed(u, ms, opts) {        // MarshViewer argument order (url, ms, opts); massmarshviewer.com's is (url, opts, ms)
+    ms = ms || HEADERS_MS;
     if (typeof AbortController === 'undefined') return fetch(u, opts);
-    var ac = new AbortController(), t = setTimeout(function () { ac.abort(); }, ms || 15000), o = {}; Object.keys(opts || {}).forEach(function (k) { o[k] = opts[k]; }); o.signal = ac.signal;
-    return fetch(u, o).then(function (r) { clearTimeout(t); return r; }, function (e) { clearTimeout(t); throw e; });
+    var ac = new AbortController(), t = setTimeout(function () { ac.abort(); }, ms), o = {}; Object.keys(opts || {}).forEach(function (k) { o[k] = opts[k]; }); o.signal = ac.signal;
+    return fetch(u, o).then(function (r) { clearTimeout(t); return r; }, function (e) {
+      clearTimeout(t); throw ac.signal.aborted ? new Error('no answer from ' + String(u).split('/')[2] + ' within ' + Math.round(ms / 1000) + ' s') : e;
+    });
+  }
+  function statusOf(e) { var m = /^([0-9]{3}) /.exec(e && e.message || ''); return m ? +m[1] : 0; }   // HTTP status of a failed request (0 = network error or timeout)
+  function probeHost(base) {                                  // a cube host is up when it answers the Landsat cube index within PROBE_MS
+    return fetchTimed(base + CUBES['Landsat'].dir + 'cube_index.json?t=' + Date.now(), PROBE_MS, { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error(r.status + ' cube index'); return r.json(); }).then(function (idx) { return { base: base, idx: idx }; });
+  }
+  var healthP = null, healthT = 0;
+  function unhealthy(base) {                                  // does the current cube host fail its own probe (service down, share unmounted)? cached 30 s
+    if (!healthP || Date.now() - healthT > 30000) { healthT = Date.now(); healthP = probeHost(base).then(function () { return false; }, function () { return true; }); }
+    return healthP;
+  }
+  function serverFailover(url, e) {                           // a request to the current cube host failed: the same url on the other host when this one is down, else null
+    if (LOCAL || !S.serverBase) return Promise.resolve(null);
+    if (S.failedBase && S.serverBase !== S.failedBase && url.indexOf(S.failedBase) === 0) return Promise.resolve(S.serverBase + url.slice(S.failedBase.length));   // sent before the switch
+    if (url.indexOf(S.serverBase) !== 0) return Promise.resolve(null);
+    var st = statusOf(e);                                     // network error, timeout or 5xx: down; 403/404: down when the host cannot serve its cube index either
+    var down = (!st || st >= 500) ? Promise.resolve(true) : (st === 403 || st === 404) ? unhealthy(S.serverBase) : Promise.resolve(false);
+    return down.then(function (go) { if (!go) return null; return switchServer().then(function (base) { return base ? base + url.slice(S.failedBase.length) : null; }); });
+  }
+  function serverFetch(path, opts) {                          // non-JSON files of the chosen cube host (cube blocks) with the same failover; resolves to the Response
+    var url = serverUrl(path);
+    function get(x) { return fetchTimed(x, HEADERS_MS, opts).then(function (r) { if (!r.ok) throw new Error(r.status + ' ' + path); return r; }); }
+    return get(url).catch(function (e) { return serverFailover(url, e).then(function (u2) { if (!u2) throw e; return get(u2); }); });
   }
   function siteData(url) { return !LOCAL && url.indexOf(DATA_HOSTS[0]) === 0; }
   function switchData() {                    // marsh01 failed for the site data: use marsh02's mirror from now on (the tools read DATA.base at call time)
@@ -136,32 +192,48 @@ window.MM = (function () {
     if (siteData(url)) return dataReady.then(function () { return fetchJSON(DATA.base + url.slice(DATA_HOSTS[0].length), url, true); });
     return fetchJSON(url, url, url.indexOf(REPO_DATA) === 0 || url.indexOf(DATA_HOSTS[1]) === 0);
   }
+  function clientError(msg) { var e = new Error(msg); e.clientSide = true; return e; }   // a limit of this browser, not a server failure: fetchJSON does not fail over for it
+  function readJSON(r) {                                      // a response's JSON; gzip bytes (1f 8b: a .gz file served without Content-Encoding, as marsh01 does) are unpacked first
+    return r.arrayBuffer().then(function (buf) {
+      var b = new Uint8Array(buf);
+      if (b.length > 1 && b[0] === 0x1f && b[1] === 0x8b) {
+        // no DecompressionStream (Safari before 16.4, Firefox before 113): marsh02 would send the same bytes, so this is not a server outage
+        if (typeof DecompressionStream === 'undefined') throw clientError('this web browser is too old to open compressed data files: please update it');
+        return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+      }
+      return new TextDecoder().decode(b);
+    }).then(function (t) { return JSON.parse(t); });
+  }
   function fetchJSON(url, orig, site) {
-    var u = site ? url + '?v=' + DATA_VERSION : url;
-    return fetchTimed(u).then(function (r) { if (!r.ok) throw new Error(r.status + ' ' + orig); return r.json(); }).catch(function (e) {
+    var u = site ? url + (url.indexOf('?') >= 0 ? '&' : '?') + 'v=' + DATA_VERSION : url;   // '&' when the url already has a query (was 'x.json?t=1?v=...')
+    return fetchTimed(u).then(function (r) { if (!r.ok) throw new Error(r.status + ' ' + orig); return readJSON(r); }).catch(function (e) {
+      if (e && e.clientSide) throw e;         // this browser cannot read the file (clientError): no switch of the data host or the cube host, both are fine
       var msg = e && e.message || '', netErr = !/^[0-9]{3} /.test(msg) || /^5[0-9]{2} /.test(msg);
       if (siteData(url)) {                    // marsh01 silent, unreachable or failing, or a 403/404 while its NAS folder answers nothing: repeat on marsh02
         var down = netErr ? Promise.resolve(true) : /^40[34] /.test(msg) ? marsh01Answers().then(function (ok) { return !ok; }) : Promise.resolve(false);
         return down.then(function (d) { if (!d) throw e; switchData(); return fetchJSON(DATA_HOSTS[1] + url.slice(DATA_HOSTS[0].length), orig, true); });
       }
-      // mid-session failover: when the MassMarsh server that answered at load stops responding (network error or 5xx),
-      // probe the other server and repeat the request there; later requests follow S.serverBase automatically
-      var onServer = !LOCAL && S.serverBase && url.indexOf(S.serverBase) === 0;
-      if (!onServer || !netErr) throw e;
-      return switchServer().then(function (base) { if (!base) throw e; return fetch(base + url.slice(S.failedBase.length)).then(function (r) { if (!r.ok) throw new Error(r.status + ' ' + url); return r.json(); }); });
+      // mid-session failover of the cube host: when the host that answered at load stops responding, probe the other one and repeat
+      // the request there; later requests follow S.serverBase automatically
+      return serverFailover(u, e).then(function (u2) { if (!u2) throw e; return fetchTimed(u2).then(function (r) { if (!r.ok) throw new Error(r.status + ' ' + orig); return readJSON(r); }); });
     });
   }
   var switching = null;
-  function switchServer() {                                   // try the other hosts once (shared promise while a switch is in flight)
+  function switchServer() {                                   // try the other cube hosts once (shared promise while a switch is in flight)
     if (switching) return switching;
     var from = S.serverBase; S.failedBase = from; var others = HOSTS.filter(function (h) { return h !== from; });
     switching = (function probe(i) {
       if (i >= others.length) return Promise.resolve(null);
-      return fetch(others[i] + CUBES['Landsat'].dir + 'cube_index.json?t=' + Date.now()).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-        .then(function (idx) { S.serverBase = others[i]; S.cubeIndex = idx; S.cubes['Landsat'] = idx; console.warn('MassMarsh server switched to ' + others[i]); return others[i]; })
+      return probeHost(others[i]).then(function (r) { S.serverBase = r.base; setCubeIndex(r.idx); healthP = null; console.warn('MarshViewer cube server switched to ' + r.base); return r.base; })
         .catch(function () { return probe(i + 1); });
     })(0).then(function (base) { switching = null; return base; }, function () { switching = null; return null; });
     return switching;
+  }
+  function cubeStamp(idx) {                                   // newest 'built' time of a cube index ('2026-12-17T18:13:15' -> '20261217T181315'), '' when none
+    var t = ''; Object.keys(idx || {}).forEach(function (k) { var b = idx[k] && idx[k].built; if (b && b > t) t = b; }); return t.replace(/[^0-9T]/g, '');
+  }
+  function setCubeIndex(idx) {                                // the Landsat cube index of the chosen host; its newest build time versions the block URLs
+    S.cubeIndex = idx; S.cubes['Landsat'] = idx; var st = cubeStamp(idx); S.dataStamp = st || null;
   }
   // Marsh units of MarshViewer: USGS conceptual marsh units per state (data/units/<ST>.geojson + index.json, built by
   // scripts/build_hydrology_data.py), merged into one collection; uid is unique across the states.
@@ -176,7 +248,7 @@ window.MM = (function () {
     });
   }
   function load(name) {
-    if (name === 'pools') return loadPoolsFor(S.selection ? S.selection.bbox : [-73.8, 40.9, -66.9, 45.1]);
+    if (name === 'pools' || name === 'pools_v4') return loadPoolsFor(S.selection ? S.selection.bbox : [-73.8, 40.9, -66.9, 45.1], name + '/');   // v2 / v4 pools
     if (cache[name]) return cache[name];
     if (name === 'units') { cache.units = loadUnits().catch(function (e) { delete cache.units; throw e; }); return cache.units; }
     var urls = {
@@ -194,16 +266,16 @@ window.MM = (function () {
     }).catch(function (e) { delete cache[name]; throw e; });
     cache[name] = p; return p;
   }
-  // first MassMarsh web server that answers (cube index is the probe); the same base then serves imagery, lidar, vegfrac
-  var serverReady = (function tryHost(i) {
-    if (!LOCAL && !HOSTS.length) { S.serverBase = null; S.cubeIndex = {}; S.cubes['Landsat'] = {}; return Promise.resolve(null); }   // no data server configured
-    var base = LOCAL ? LOCAL_HOST : HOSTS[i];
-    return getJSON(base + CUBES['Landsat'].dir + 'cube_index.json?t=' + Date.now()).then(function (idx) { S.serverBase = base; S.cubeIndex = idx; S.cubes['Landsat'] = idx; return base; })
-      .catch(function () { return (!LOCAL && i + 1 < HOSTS.length) ? tryHost(i + 1) : (S.serverBase = null, S.cubeIndex = {}, S.cubes['Landsat'] = {}, null); });
-  })(0).then(function (base) {                                // the Sentinel-2 cube is optional: tools enable the sensor when its index exists
-    if (!base) { S.cubes['Sentinel-2'] = {}; return base; }
-    return getJSON(base + CUBES['Sentinel-2'].dir + 'cube_index.json?t=' + Date.now()).then(function (idx) { S.cubes['Sentinel-2'] = idx; }).catch(function () { S.cubes['Sentinel-2'] = {}; }).then(function () { return base; });
-  });
+  // The cube host: the first of HOSTS (?local=1: data/server/) that answers the cube-index probe. All hosts are probed at once (as
+  // massmarshviewer.com), so a silent marsh01 costs PROBE_MS and not the browser's connection timeout; the backup's answer is used only
+  // when the primary fails or stays silent. MarshViewer has no Sentinel-2 cube: none is requested (S.cubes['Sentinel-2'] stays empty).
+  var serverReady = (function () {
+    if (!LOCAL && !HOSTS.length) return Promise.reject(new Error('no data server configured'));
+    var probes = (LOCAL ? [LOCAL_HOST] : HOSTS).map(function (h) { var p = probeHost(h); p.catch(function () {}); return p; });
+    return probes.reduce(function (chain, p) { return chain.catch(function () { return p; }); }, Promise.reject(new Error('no server')));
+  })().then(function (r) { S.serverBase = r.base; setCubeIndex(r.idx); if (!LOCAL && r.base !== HOSTS[0]) console.warn('MarshViewer cube server: ' + r.base); return r.base; },
+            function () { S.serverBase = null; S.cubeIndex = {}; S.cubes['Landsat'] = {}; return null; })
+    .then(function (base) { S.cubes['Sentinel-2'] = {}; return base; });
   function serverUrl(path) { return (S.serverBase || HOSTS[0]) + path; }
   var MAX_SHARDS = 12, shardCache = {}, shardPending = {};
   function loadShard(url) {                                   // small bounded cache of JSON shards (pool series, unit series)
@@ -308,8 +380,12 @@ window.MM = (function () {
     else { polys.forEach(function (rings) { rings[0].forEach(function (c) { if (!hit && c[0] >= fb[0] && c[0] <= fb[2] && c[1] >= fb[1] && c[1] <= fb[3]) hit = true; }); }); }
     return hit;
   }
-  function toUtm(lon, lat) { return proj4('EPSG:4326', 'EPSG:32619', [lon, lat]); }
-  function fromUtm(E, N) { return proj4('EPSG:32619', 'EPSG:4326', [E, N]); }
+  // WGS84 / UTM north (EPSG:326zz). zone defaults to 19, the zone of every caller written for Massachusetts; the cube functions pass the
+  // zone of the tiles they read (tileZone), which for a given place can be 18, 19 or 20
+  function utmCrs(zone) { return 'EPSG:326' + (zone || 19); }
+  function toUtm(lon, lat, zone) { return proj4('EPSG:4326', utmCrs(zone), [lon, lat]); }
+  function fromUtm(E, N, zone) { return proj4(utmCrs(zone), 'EPSG:4326', [E, N]); }
+  function utmZoneOf(lon) { return Math.floor((lon + 180) / 6) + 1; }   // the geographic UTM zone of a longitude (for distances and areas, never for cube lookups)
   function geodesicM(a, b) { var R = 6371008.8, dLat = (b[1] - a[1]) * Math.PI / 180, dLon = (b[0] - a[0]) * Math.PI / 180; var h = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(a[1] * Math.PI / 180) * Math.cos(b[1] * Math.PI / 180) * Math.sin(dLon / 2) * Math.sin(dLon / 2); return 2 * R * Math.asin(Math.sqrt(h)); }
   function polysToGeoJSON(polys) { return { type: 'MultiPolygon', coordinates: polys }; }
 
@@ -386,7 +462,7 @@ window.MM = (function () {
   var draw = null;
   function stopDraw() {
     if (!draw) return;
-    map.off('mousedown', draw.down); map.off('mousemove', draw.move); map.off('mouseup', draw.up); map.off('click', draw.click); map.off('dblclick', draw.dbl);
+    [['mousedown', draw.down], ['mousemove', draw.move], ['mouseup', draw.up], ['click', draw.click], ['dblclick', draw.dbl]].forEach(function (h) { if (h[1]) map.off(h[0], h[1]); });   // only the handlers this shape bound (Leaflet warns "wrong listener type" for the others)
     if (draw.rect) map.removeLayer(draw.rect); if (draw.line) map.removeLayer(draw.line); if (draw.pts) draw.pts.forEach(function (m) { map.removeLayer(m); }); if (draw.tip && draw.tip._map) map.removeLayer(draw.tip);
     map.dragging.enable(); map.doubleClickZoom.enable(); map.getContainer().style.cursor = '';
     if (draw.btn) { draw.btn.classList.remove('armed'); draw.btn.textContent = draw.label; }
@@ -867,7 +943,9 @@ window.MM = (function () {
   }
 
   // ---------- series panel: info + chart + breakpoints + change point (shared by the mono analyses) ----------
-  // opts: { titleFn(kind) -> chart title for 'main' | 'bp' | 'cp', captionFn() -> footer text, pointColor, seriesLabel, clickWord }
+  // opts: { titleFn(kind) -> chart title for 'main' | 'bp' | 'cp', captionFn() -> footer text, pointColor, seriesLabel, clickWord,
+  //         minTrendObs (MarshViewer 2026-12-17: the main chart's trend line only with at least this many points, e.g. 14 for the pool
+  //         pop-up, the rule of the stored pool slopes; default: any fit, 3 points) }
   function satTitle(sat) { sat = sat || S.opts.satellite; return sat === 'Landsat' ? 'Landsat 5-9' : sat; }   // chart titles name the Landsat generations
   function seriesPanel(parent, opts) {
     var P = { pts: null, breakpoints: [], nImages: null };
@@ -919,7 +997,7 @@ window.MM = (function () {
       if (P.tideSel.value !== 'all') { applyTide(); return; }                 // keep an active tide subset across re-runs (season / raw toggles)
       P.tideNote.textContent = ''; drawMain(); P.addTrend.disabled = false; P.calc.disabled = false;
     };
-    function drawMain() { var pts = P.pts; var ds = [scatterDs(pts, opts.pointColor || '#9c27b0', opts.seriesLabel || 'Mean', 3)]; var tr = trendDataset(pts, '#e63946', '_trend', 2); if (tr) ds.push(tr); drawChart(P.chart, opts.titleFn('main'), ds, 280, 'none', opts.chartOpt); P.chart._pngCaption = opts.captionFn(P); P.chart.appendChild(el('div', 'pv-note pv-save-hint', '(Click icon next to chart title to save as image or csv)')); }
+    function drawMain() { var pts = P.pts; var ds = [scatterDs(pts, opts.pointColor || '#9c27b0', opts.seriesLabel || 'Mean', 3)]; var tr = pts.length >= (opts.minTrendObs || 0) ? trendDataset(pts, '#e63946', '_trend', 2) : null; if (tr) ds.push(tr); drawChart(P.chart, opts.titleFn('main'), ds, 280, 'none', opts.chartOpt); P.chart._pngCaption = opts.captionFn(P); P.chart.appendChild(el('div', 'pv-note pv-save-hint', '(Click icon next to chart title to save as image or csv)')); }
     function addBreakpoint() {
       var msg = function (t) { P.trendInfo.appendChild(el('div', 'pv-err', t)); };
       if (!P.pts || !P.pts.length) return msg('No time series data available.');
@@ -1164,13 +1242,34 @@ window.MM = (function () {
     }
     if (rows.length === 1) {                                 // one layer: title and slider on one line
       var one = sliderRow(rows[0], false); one.insertBefore(el('span', 'pv-map-opacity-title', 'Layer Transparency' + (rows[0].label ? ' (' + rows[0].label + ')' : '')), one.firstChild); opacityBox.appendChild(one);   /* the title argument names the multi-layer box only */
-    } else {                                                 // several layers: rows above a clickable header; the box grows upward
-      var list = el('div', 'pv-map-opacity-rows'); rows.forEach(function (r) { list.appendChild(sliderRow(r, true)); });
-      var head = el('div', 'pv-map-opacity-head'); var txt = el('span', '', title || 'Layer Transparency Slider'); var tri = el('span', 'pv-map-opacity-tri');
-      head.appendChild(txt); head.appendChild(tri); head.title = 'Show or hide the transparency sliders';
-      function render() { list.style.display = opacityOpen ? '' : 'none'; tri.textContent = opacityOpen ? ' \u25BC' : ' \u25B2'; placeMapOpacity(); }
-      head.addEventListener('click', function () { opacityOpen = !opacityOpen; render(); });
-      opacityBox.appendChild(list); opacityBox.appendChild(head); render();
+    } else {                                                 // several layers (William, 2026-12-17): the title, then one slider for all layers with an
+      // arrow beside it that opens a slider per layer; the per-layer rows open between the title and the all-layers slider (the box
+      // sits at the bottom of the map, so it grows upward); the open/closed state is kept while layers are switched on and off
+      var head = el('div', 'pv-map-opacity-head', title || 'Layer Transparency');
+      var list = el('div', 'pv-map-opacity-rows'), sliders = [];
+      rows.forEach(function (r) { var row = sliderRow(r, true); sliders.push(row.querySelector('input')); list.appendChild(row); });
+      var allRow = el('div', 'pv-map-opacity-row pv-map-opacity-allrow'); allRow.appendChild(el('span', 'pv-map-opacity-label', 'All layers'));
+      var all = el('input'); all.type = 'range'; all.min = 0; all.max = 1; all.step = 0.1; all.setAttribute('aria-label', 'Transparency of all layers');
+      var allv = el('span', 'pv-map-opacity-val');
+      var tri = el('button', 'pv-map-opacity-tri'); tri.type = 'button';
+      function syncAll() {                                   // the all-layers slider shows the common value, or the mean when the layers differ
+        var vs = sliders.map(function (s) { return parseFloat(s.value); }), same = vs.every(function (v) { return v === vs[0]; });
+        var m = same ? vs[0] : Math.round(vs.reduce(function (a, b) { return a + b; }, 0) / vs.length * 10) / 10;
+        all.value = m; allv.textContent = String(m); all.title = same ? 'Transparency of all layers' : 'The layers differ; moving this slider sets them all to one value';
+      }
+      sliders.forEach(function (s) { s.addEventListener('input', syncAll); });
+      all.addEventListener('input', function () {
+        var v = parseFloat(all.value); allv.textContent = all.value;
+        sliders.forEach(function (s, i) { s.value = v; var sv = s.nextSibling; if (sv) sv.textContent = s.value; rows[i].onInput(v); });
+      });
+      allRow.appendChild(all); allRow.appendChild(allv); allRow.appendChild(tri);
+      function render() {
+        list.style.display = opacityOpen ? '' : 'none'; tri.textContent = opacityOpen ? '\u25BC' : '\u25B2';
+        tri.title = opacityOpen ? 'Hide the slider of each layer' : 'Show a slider for each layer'; tri.setAttribute('aria-expanded', opacityOpen ? 'true' : 'false');
+        placeMapOpacity();
+      }
+      tri.addEventListener('click', function () { opacityOpen = !opacityOpen; render(); });
+      opacityBox.appendChild(head); opacityBox.appendChild(list); opacityBox.appendChild(allRow); syncAll(); render(); first = all;
     }
     placeMapOpacity(); return first;
   }
@@ -1251,7 +1350,7 @@ window.MM = (function () {
   }
   var IMG_SOURCE = { MassGIS: 'MassGIS', NHAP: 'NHAP', CapeCod: 'Cape Cod', AutoGeoreferencer: 'Georeferenced aerials', NAIP: 'NAIP' };
   var basemap = null, basemapLayer = null, catalogP = null, measureCtl = null, basemapCtl = null;
-  var stampReady = serverReady.then(function (base) { if (!base) return null; return fetch(serverUrl('version.json?t=' + Date.now()), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) { if (v && v.data) S.dataStamp = String(v.data); }).catch(function () {}); });
+  var stampReady = serverReady;            // MarshViewer: the data stamp comes with the cube index (setCubeIndex), no version.json is requested
   function imageryCatalog() { if (!catalogP) catalogP = serverReady.then(function () { return getJSON(serverUrl('imagery/catalog.json')); }).catch(function (e) { catalogP = null; throw e; }); return catalogP; }
   function catYear(im) { var t = String(im.year), m = t.match(/(\d{4})/); return m ? +m[1] + (/\ds\b/.test(t) ? 5 : 0) : 9999; }
   function areaBbox() { if (S.selection) return S.selection.bbox; var b = map.getBounds(); return [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]; }
@@ -1459,7 +1558,11 @@ window.MM = (function () {
   map.on('click', closeMapTools);
   function busy(st) { return !!st.loading && Date.now() - (st.loadingSince || 0) < 45000; }   // a stuck 'loading' flag must not block clicks forever
 
-  // ---------- pixel-series cubes (MassMarsh servers): one per sensor, same block layout, different grids ----------
+  // ---------- pixel-series cubes (the MarshViewer cube on marsh01 / marsh02): one per sensor, same block layout, different grids ----------
+  // Tiles are 30 km squares named z<zone>_x<xi>_y<yi>: lower-left corner (xi*30000, yi*30000) in EPSG:326<zone>, 1000 x 1000 cells of
+  // 30 m, row 0 at the north edge; blocks of 8 x 8 cells, <tile>/<by>_<bx>.bin. A tile's zone is the zone of the Landsat path_rows it
+  // holds, not that of the place, so one place can have blocks in two or three zones (Connecticut: 18 and 19; eastern Maine: 19 and
+  // 20), each holding other scenes: lookups try every zone of the index and series merge the scenes of all zones.
   var MAX_BLOCKS = 600;
   function cube(sensor) { var k = CUBES[sensor || S.opts.satellite] ? (sensor || S.opts.satellite) : 'Landsat'; var c = CUBES[k]; return { key: k, dir: c.dir, res: c.res, npix: c.npix, code: c.code, index: S.cubes[k] || {} }; }
   function cubeReady() { return serverReady.then(function () { return S.cubeIndex; }); }
@@ -1467,11 +1570,30 @@ window.MM = (function () {
   function pkey(row, col) { return row * 4096 + col; }                  // block pixel lookup key (tiles are at most 3000 px wide)
   function platName(p) { return typeof p === 'number' ? 'Landsat ' + p : /^2[A-D]$/.test(String(p)) ? 'Sentinel-' + p : String(p); }
   function platOf(hdr, k) { var p = hdr.plat[k]; return hdr.sensor === 'S2' ? '2' + p : p; }
-  function loadBlock(key, sensor) {
+  function tileZone(tile) { return parseInt(String(tile).slice(1), 10); }                                     // 'z18_x23_y152' -> 18
+  function tileXY(tile) { return [parseInt(tile.split('_x')[1], 10), parseInt(tile.split('_y')[1], 10)]; }   // 'z18_x23_y152' -> [23, 152]
+  var ZINFO = {};
+  function zinfo(sensor) {                                    // per cube index (recomputed when the index object changes): the zones that hold blocks and every tile's listed blocks
+    var c = cube(sensor), zi = ZINFO[c.key]; if (zi && zi.idx === c.index) return zi;
+    var zs = {}, have = {};
+    Object.keys(c.index).forEach(function (t) { var bl = (c.index[t] && c.index[t].blocks) || []; if (!bl.length) return; zs[tileZone(t)] = 1; var h = have[t] = {}; bl.forEach(function (bb) { h[bb[0] + '_' + bb[1]] = 1; }); });
+    return (ZINFO[c.key] = { idx: c.index, zones: Object.keys(zs).map(Number).sort(function (a, b) { return a - b; }), have: have });
+  }
+  function cubeZones(sensor) { return zinfo(sensor).zones; }
+  function blockListed(loc, sensor) { var h = zinfo(sensor).have[loc.tile]; return !!(h && h[Math.floor(loc.row / 8) + '_' + Math.floor(loc.col / 8)]); }   // loc: {tile, row, col}
+  function zonesFor(b, sensor) {                              // the zones whose tiles with blocks overlap the lon/lat box b = [west, south, east, north]
+    var zi = zinfo(sensor);
+    return zi.zones.filter(function (z) {
+      var p = [toUtm(b[0], b[1], z), toUtm(b[2], b[3], z), toUtm(b[0], b[3], z), toUtm(b[2], b[1], z)];
+      var E0 = Math.min(p[0][0], p[1][0], p[2][0], p[3][0]), E1 = Math.max(p[0][0], p[1][0], p[2][0], p[3][0]), N0 = Math.min(p[0][1], p[1][1], p[2][1], p[3][1]), N1 = Math.max(p[0][1], p[1][1], p[2][1], p[3][1]);
+      return Object.keys(zi.have).some(function (t) { if (tileZone(t) !== z) return false; var xy = tileXY(t); return xy[0] * 30000 <= E1 && (xy[0] + 1) * 30000 >= E0 && xy[1] * 30000 <= N1 && (xy[1] + 1) * 30000 >= N0; });
+    });
+  }
+  function loadBlock(key, sensor) {                           // one cube block (key '<tile>/<by>_<bx>'), with the timeout and host failover of serverFetch; cached (MAX_BLOCKS)
     var c = cube(sensor); var ck = c.dir + key;
     if (S.blockCache[ck]) { S.blockCache[ck]._t = Date.now(); return S.blockCache[ck]; }
     var keys = Object.keys(S.blockCache); if (keys.length > MAX_BLOCKS) { keys.sort(function (a, b) { return S.blockCache[a]._t - S.blockCache[b]._t; }); keys.slice(0, keys.length - MAX_BLOCKS).forEach(function (k) { delete S.blockCache[k]; }); }
-    var p = fetch(serverUrl(c.dir + key + '.bin?v=' + dataV())).then(function (r) { if (!r.ok) throw new Error('no series block'); return r.arrayBuffer(); }).then(function (buf) {
+    var p = serverFetch(c.dir + key + '.bin?v=' + dataV()).then(function (r) { return r.arrayBuffer(); }).then(function (buf) {
       var dv = new DataView(buf); var hl = dv.getUint32(0, true);
       var hdr = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl)));
       hdr.data = new Int16Array(buf.slice(4 + hl)); hdr.npix = hdr.pixels.length; hdr.nsc = hdr.days.length; hdr.res = c.res;
@@ -1480,11 +1602,12 @@ window.MM = (function () {
     }).catch(function (e) { delete S.blockCache[ck]; throw e; });
     p._t = Date.now(); S.blockCache[ck] = p; return p;
   }
-  function cubeLocateUtm(E, N, sensor) {
-    var res = cube(sensor).res; var xi = Math.floor(E / 30000), yi = Math.floor(N / 30000); var col = Math.floor((E - xi * 30000) / res), row = Math.floor(((yi + 1) * 30000 - N) / res);
-    var tile = 'z19_x' + xi + '_y' + yi; return { tile: tile, row: row, col: col, block: tile + '/' + Math.floor(row / 8) + '_' + Math.floor(col / 8), res: res };
+  function cubeLocateUtm(E, N, sensor, zone) {                // the cube cell of UTM point (E, N) of zone (default 19)
+    var res = cube(sensor).res, z = zone || 19; var xi = Math.floor(E / 30000), yi = Math.floor(N / 30000); var col = Math.floor((E - xi * 30000) / res), row = Math.floor(((yi + 1) * 30000 - N) / res);
+    var tile = 'z' + z + '_x' + xi + '_y' + yi; return { tile: tile, row: row, col: col, block: tile + '/' + Math.floor(row / 8) + '_' + Math.floor(col / 8), res: res, zone: z };
   }
-  function cubeLocate(lon, lat, sensor) { var p = toUtm(lon, lat); return cubeLocateUtm(p[0], p[1], sensor); }
+  function cubeLocate(lon, lat, sensor, zone) { var p = toUtm(lon, lat, zone); return cubeLocateUtm(p[0], p[1], sensor, zone); }
+  function cubeLocateAll(lon, lat, sensor) { return cubeZones(sensor).map(function (z) { return cubeLocate(lon, lat, sensor, z); }).filter(function (l) { return blockListed(l, sensor); }); }   // the point's cell in every zone whose cube lists its block
   function bandIndex(hdr, index) { return hdr.bands.indexOf(String(index).toLowerCase()); }
   function pixelSeriesFromBlock(hdr, row, col, index, nearest) {
     var pi = hdr.lookup[pkey(row, col)];
@@ -1494,55 +1617,114 @@ window.MM = (function () {
     for (var k = 0; k < hdr.nsc; k++) { var v = hdr.data[base + k]; if (v === hdr.nodata) continue; var ms = EPOCH_MS + hdr.days[k] * DAY_MS; pts.push({ ms: ms, years: (ms - EPOCH_MS) / YEAR_MS, value: v / hdr.scale, plat: platOf(hdr, k) }); }
     return pts;
   }
-  function pixelSeries(lon, lat, index, sensor) {            // full history of one marsh pixel (nearest marsh pixel within 2 px)
-    var c = cube(sensor); var loc = cubeLocate(lon, lat, c.key); if (c.index[loc.tile] === undefined && cubeAvailable(c.key)) return Promise.resolve(null);
-    return loadBlock(loc.block, c.key).then(function (hdr) { return { pts: pixelSeriesFromBlock(hdr, loc.row, loc.col, index, true), nImages: hdr.nsc }; }).catch(function () { return null; });
+  function pixelSeries(lon, lat, index, sensor) {            // full history of one marsh pixel (nearest marsh pixel within 2 px of the block) in every zone that stores it, scenes merged by date
+    var c = cube(sensor); var locs = cubeLocateAll(lon, lat, c.key); if (!locs.length) return Promise.resolve(null);
+    return Promise.all(locs.map(function (loc) { return loadBlock(loc.block, c.key).then(function (hdr) { var pts = pixelSeriesFromBlock(hdr, loc.row, loc.col, index, true); return pts ? { pts: pts, n: hdr.nsc } : null; }).catch(function () { return null; }); }))
+      .then(function (rs) {
+        rs = rs.filter(Boolean); if (!rs.length) return null; var pts = []; rs.forEach(function (r) { pts = pts.concat(r.pts); }); pts.sort(function (a, b) { return a.ms - b.ms; });
+        return { pts: pts, nImages: rs.reduce(function (s, r) { return s + r.n; }, 0), zones: rs.length };
+      });
   }
-  // mean per scene over a set of pixels {block: [{row, col}]}; returns {pts, nImages, pixels}
-  function meanSeries(byBlock, index, onProgress, sensor) {
-    var c = cube(sensor); var keys = Object.keys(byBlock); var acc = {}; var nsc = 0, used = 0, done = 0;
+  // mean per scene date over a set of pixels {block: [{row, col}]}; returns {pts, nImages, pixels, failed, blocks}. o.fromDay: scenes
+  // before that day (days since 1984-01-01; 366 = from 1985 on) are left out. A day's platform is that of the first block that gave a value
+  // that day (blocks load 6 at a time). Across UTM zones, nImages adds the zones' largest block scene counts from fromDay on (each zone
+  // holds other path_rows) and pixels is the largest per-zone pixel count (the same ground is stored once per zone). failed: blocks
+  // that did not load.
+  function scenesFrom(hdr, from) { if (!from) return hdr.nsc; var n = 0; for (var s = 0; s < hdr.nsc; s++) if (hdr.days[s] >= from) n++; return n; }
+  function meanSeries(byBlock, index, onProgress, sensor, o) {
+    o = o || {}; var c = cube(sensor); var keys = Object.keys(byBlock); var acc = {}; var nscZ = {}, usedZ = {}, done = 0, failed = 0, from = o.fromDay || 0;
     function one(k) { return loadBlock(k, c.key).then(function (hdr) {
-      var bi = bandIndex(hdr, index); if (bi < 0) return; nsc = Math.max(nsc, hdr.nsc);
-      byBlock[k].forEach(function (p) { var pi = hdr.lookup[pkey(p.row, p.col)]; if (pi === undefined) return; used++; var base = (bi * hdr.npix + pi) * hdr.nsc;
-        for (var s = 0; s < hdr.nsc; s++) { var v = hdr.data[base + s]; if (v === hdr.nodata) continue; var a = acc[hdr.days[s]] || (acc[hdr.days[s]] = { sum: 0, n: 0, plat: platOf(hdr, s) }); a.sum += v / hdr.scale; a.n++; } });
-    }).catch(function () {}).then(function () { done++; if (onProgress) onProgress(done, keys.length); }); }
+      var bi = bandIndex(hdr, index); if (bi < 0) return; var z = String(hdr.tile || k).split('_')[0]; nscZ[z] = Math.max(nscZ[z] || 0, scenesFrom(hdr, from));
+      byBlock[k].forEach(function (p) { var pi = hdr.lookup[pkey(p.row, p.col)]; if (pi === undefined) return; usedZ[z] = (usedZ[z] || 0) + 1; var base = (bi * hdr.npix + pi) * hdr.nsc;
+        for (var s = 0; s < hdr.nsc; s++) { var v = hdr.data[base + s]; if (v === hdr.nodata || hdr.days[s] < from) continue; var a = acc[hdr.days[s]] || (acc[hdr.days[s]] = { sum: 0, n: 0, plat: platOf(hdr, s) }); a.sum += v / hdr.scale; a.n++; } });
+    }).catch(function () { failed++; }).then(function () { done++; if (onProgress) onProgress(done, keys.length); }); }
     return pool(keys, one, 6).then(function () {
       var pts = Object.keys(acc).map(Number).sort(function (a, b) { return a - b; }).map(function (d) { var ms = EPOCH_MS + d * DAY_MS; return { ms: ms, years: (ms - EPOCH_MS) / YEAR_MS, value: acc[d].sum / acc[d].n, plat: acc[d].plat }; });
-      return { pts: pts, nImages: nsc, pixels: used };
+      var nImages = 0, used = 0; Object.keys(nscZ).forEach(function (z) { nImages += nscZ[z]; }); Object.keys(usedZ).forEach(function (z) { used = Math.max(used, usedZ[z]); });
+      return { pts: pts, nImages: nImages, pixels: used, failed: failed, blocks: keys.length };
     });
   }
   function pool(items, fn, concurrency) {                     // run fn over items with limited concurrency
     var i = 0; function next() { if (i >= items.length) return Promise.resolve(); var it = items[i++]; return Promise.resolve(fn(it)).then(next); }
     var runners = []; for (var k = 0; k < Math.min(concurrency, items.length); k++) runners.push(next()); return Promise.all(runners);
   }
-  // grid mask of the selection (or any lon/lat polygon set) on a cube's UTM-19 grid (res m, default: the active sensor's): canvas rasterisation, pixel-centre rule
-  function gridMask(polys, clip, res) {
-    res = res || cube().res;
-    var pts = []; polys.forEach(function (rings) { rings.forEach(function (r) { r.forEach(function (c) { pts.push(c); }); }); });
-    var b = bboxOf(polys); var c1 = toUtm(b[0], b[1]), c2 = toUtm(b[2], b[3]), c3 = toUtm(b[0], b[3]), c4 = toUtm(b[2], b[1]);
+  // ---------- a pool's series from its pixel list: the method of the stored pool slopes ----------
+  // px: [[zone, xi, yi, row, col], ...], the pool's cube cells (tile z<zone>_x<xi>_y<yi>, tile row and column) written by the slope
+  // builder beside the pool's slopes. The series is rebuilt as the builder computes it (massmarshviewer.com's
+  // fill_pool_series_from_cube.py series_for, over every UTM zone): for every pixel of px, in the order of px, and every scene of its
+  // block, in block order, the values that are not nodata and fall on day >= opts.fromDay (366: 1985 on) are summed per DAY (value /
+  // scale) over all pixels and scenes of that day; a day's value is that sum over its count rounded to 4 decimals as Python's
+  // round(x, 4) (round4), its platform that of the first value summed that day. Pixels whose block is not listed in the cube index, did
+  // not load, or lacks them are skipped. A least-squares fit of the June-August points (UTC month) on years since 1984-01-01 then gives
+  // the stored summer slope sl, of all points the all-year slope sly.
+  // opts: { sensor ('Landsat'), index ('MNDWI'), fromDay (366) }. Resolves to { pts: [{ms, years, value, plat, n}] sorted by date,
+  // nImages (as meanSeries), pixels, missing, skipped, failed (blocks that did not load), zones }. Pixels are counted as meanSeries counts
+  // them: px holds the same ground once per UTM zone (each zone's own grid, other scenes), so pixels is the largest number of pixels
+  // used in one zone, not the length of px (a Connecticut pool smaller than a pixel has one pixel in zone 18 and one in zone 19:
+  // pixels = 1). missing = the largest per-zone count of px entries minus pixels (so pixels + missing is the pool's pixel count, counted
+  // the same way); skipped = the px entries of any zone that were skipped.
+  function pxBlockKey(q) { return 'z' + q[0] + '_x' + q[1] + '_y' + q[2] + '/' + Math.floor(q[3] / 8) + '_' + Math.floor(q[4] / 8); }
+  function round4(x) {                                        // Python round(x, 4): correctly rounded, ties to even. A double is an exact tie at the
+    var t = x * 32;                                           // 5th decimal only when it is an odd multiple of 1/32 (x * 32 is exact); toFixed rounds
+    if (isFinite(t) && t === Math.floor(t) && Math.abs(t) % 2 === 1) { var lo = Math.floor(Math.abs(x) * 1e4), n = lo % 2 === 0 ? lo : lo + 1; return (x < 0 ? -n : n) / 1e4; }   // ties up, all else exactly
+    return Number(x.toFixed(4));
+  }
+  function pixelListSeries(px, opts) {
+    opts = opts || {}; var c = cube(opts.sensor || 'Landsat'), index = opts.index || 'MNDWI', from = opts.fromDay === undefined ? 366 : opts.fromDay;
+    var list = px || [], keys = [], seen = {}, hdrs = {}, failed = 0;
+    return cubeReady().then(function () {
+      list.forEach(function (q) { var k = pxBlockKey(q); if (seen[k]) return; seen[k] = 1; if (blockListed({ tile: k.split('/')[0], row: q[3], col: q[4] }, c.key)) keys.push(k); });
+      return pool(keys, function (k) { return loadBlock(k, c.key).then(function (h) { hdrs[k] = h; }, function () { failed++; }); }, 6);
+    }).then(function () {
+      var acc = {}, days = [], usedZ = {}, listedZ = {}, skipped = 0, nscZ = {};
+      keys.forEach(function (k) { var h = hdrs[k]; if (!h) return; var z = k.split('_')[0]; nscZ[z] = Math.max(nscZ[z] || 0, scenesFrom(h, from)); });
+      list.forEach(function (q) {
+        var h = hdrs[pxBlockKey(q)], pi = h ? h.lookup[pkey(q[3], q[4])] : undefined, bi = h ? bandIndex(h, index) : -1;
+        listedZ[q[0]] = (listedZ[q[0]] || 0) + 1;
+        if (pi === undefined || bi < 0) { skipped++; return; }
+        usedZ[q[0]] = (usedZ[q[0]] || 0) + 1; var base = (bi * h.npix + pi) * h.nsc;
+        for (var s = 0; s < h.nsc; s++) {
+          var v = h.data[base + s], d = h.days[s]; if (v === h.nodata || d < from) continue;
+          var a = acc[d]; if (!a) { a = acc[d] = { sum: 0, n: 0, plat: platOf(h, s) }; days.push(d); } a.sum += v / h.scale; a.n++;
+        }
+      });
+      days.sort(function (a, b) { return a - b; });
+      var pts = days.map(function (d) { var ms = EPOCH_MS + d * DAY_MS, a = acc[d]; return { ms: ms, years: (ms - EPOCH_MS) / YEAR_MS, value: round4(a.sum / a.n), plat: a.plat, n: a.n }; });
+      var nImages = 0, used = 0, listed = 0; Object.keys(nscZ).forEach(function (z) { nImages += nscZ[z]; });
+      Object.keys(usedZ).forEach(function (z) { used = Math.max(used, usedZ[z]); }); Object.keys(listedZ).forEach(function (z) { listed = Math.max(listed, listedZ[z]); });
+      return { pts: pts, nImages: nImages, pixels: used, missing: listed - used, skipped: skipped, failed: failed, zones: Object.keys(usedZ).map(Number).sort(function (a, b) { return a - b; }) };
+    });
+  }
+  // grid mask of the selection (or any lon/lat polygon set) on a cube's grid in UTM zone `zone` (default 19; res m, default: the active
+  // sensor's): canvas rasterisation, a cell counts when the fill covers about half of it; a shape too small to cover any cell marks the
+  // cells its outline passes through. The grid is aligned to multiples of res, as the cube tiles of that zone.
+  function gridMask(polys, clip, res, zone) {
+    res = res || cube().res; var z = zone || 19;
+    var b = bboxOf(polys); var c1 = toUtm(b[0], b[1], z), c2 = toUtm(b[2], b[3], z), c3 = toUtm(b[0], b[3], z), c4 = toUtm(b[2], b[1], z);
     var E0 = Math.floor(Math.min(c1[0], c2[0], c3[0], c4[0]) / res) * res - res, E1 = Math.ceil(Math.max(c1[0], c2[0], c3[0], c4[0]) / res) * res + res;
     var N0 = Math.floor(Math.min(c1[1], c2[1], c3[1], c4[1]) / res) * res - res, N1 = Math.ceil(Math.max(c1[1], c2[1], c3[1], c4[1]) / res) * res + res;
     var W = Math.round((E1 - E0) / res), H = Math.round((N1 - N0) / res); if (W * H > 25e6) throw new Error('Selection too large (' + W + ' x ' + H + ' px)');
     var cv = document.createElement('canvas'); cv.width = W; cv.height = H; var ctx = cv.getContext('2d', { willReadFrequently: true });
     function paint(polySet) {
       ctx.clearRect(0, 0, W, H); ctx.fillStyle = '#000';
-      polySet.forEach(function (rings) { ctx.beginPath(); rings.forEach(function (ring) { ring.forEach(function (c, i) { var u = toUtm(c[0], c[1]); var x = (u[0] - E0) / res, y = (N1 - u[1]) / res; if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }); ctx.closePath(); }); ctx.fill('evenodd'); });
+      polySet.forEach(function (rings) { ctx.beginPath(); rings.forEach(function (ring) { ring.forEach(function (c, i) { var u = toUtm(c[0], c[1], z); var x = (u[0] - E0) / res, y = (N1 - u[1]) / res; if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }); ctx.closePath(); }); ctx.fill('evenodd'); });
       var img = ctx.getImageData(0, 0, W, H).data; var m = new Uint8Array(W * H), any = 0; for (var i = 0; i < W * H; i++) { m[i] = img[i * 4 + 3] > 127 ? 1 : 0; any += m[i]; }
       if (!any) {                                            // a shape smaller than a pixel holds no pixel centre: mark the cells its outline passes through
         function mark(E, N) { var x = Math.floor((E - E0) / res), y = Math.floor((N1 - N) / res); if (x >= 0 && y >= 0 && x < W && y < H) m[y * W + x] = 1; }
-        polySet.forEach(function (rings) { rings.forEach(function (ring) { var u = ring.map(function (c) { return toUtm(c[0], c[1]); }); for (var i = 0; i < u.length; i++) { var a = u[i], b = u[(i + 1) % u.length]; var n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / (res / 4))); for (var k = 0; k <= n; k++) mark(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n); } }); });
+        polySet.forEach(function (rings) { rings.forEach(function (ring) { var u = ring.map(function (c) { return toUtm(c[0], c[1], z); }); for (var i = 0; i < u.length; i++) { var a = u[i], b = u[(i + 1) % u.length]; var n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / (res / 4))); for (var k = 0; k <= n; k++) mark(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n); } }); });
       }
       return m;
     }
     var mask = paint(polys);
     if (clip) { var cm = paint(clip); for (var i = 0; i < mask.length; i++) mask[i] = mask[i] && cm[i] ? 1 : 0; }
-    return { E0: E0, N1: N1, W: W, H: H, res: res, mask: mask, inside: function (E, N) { var x = Math.floor((E - E0) / res), y = Math.floor((N1 - N) / res); return x >= 0 && y >= 0 && x < W && y < H && mask[y * W + x] === 1; } };
+    return { E0: E0, N1: N1, W: W, H: H, res: res, zone: z, mask: mask, inside: function (E, N) { var x = Math.floor((E - E0) / res), y = Math.floor((N1 - N) / res); return x >= 0 && y >= 0 && x < W && y < H && mask[y * W + x] === 1; } };
   }
-  // cube pixels inside a grid mask: {block: [{row, col, E, N}]} and the count (the mask grid must match the sensor's cube grid)
+  // cube pixels inside a grid mask: {block: [{row, col, E, N}]} and the count, from the tiles of the mask's zone (the mask grid must match the sensor's cube grid)
   function cubePixelsInMask(gm, sensor) {
-    var c = cube(sensor); var idx = c.index; var res = gm.res || c.res; var B = 8 * res; var byBlock = {}, n = 0;
+    var c = cube(sensor); var idx = c.index; var res = gm.res || c.res; var B = 8 * res; var byBlock = {}, n = 0; var z = gm.zone || 19;
     Object.keys(idx).forEach(function (tile) {
-      var xi = parseInt(tile.split('_x')[1], 10), yi = parseInt(tile.split('_y')[1], 10); var tx0 = xi * 30000, ty1 = (yi + 1) * 30000;
+      if (tileZone(tile) !== z || !(idx[tile] && idx[tile].blocks && idx[tile].blocks.length)) return;   // another zone's tiles are on another grid
+      var xy = tileXY(tile), tx0 = xy[0] * 30000, ty1 = (xy[1] + 1) * 30000;
       if (tx0 > gm.E0 + gm.W * res || tx0 + 30000 < gm.E0 || ty1 < gm.N1 - gm.H * res || ty1 - 30000 > gm.N1) return;
       (idx[tile].blocks || []).forEach(function (bb) {
         var by = bb[0], bx = bb[1]; var bE = tx0 + bx * B, bN = ty1 - by * B;
@@ -1554,7 +1736,7 @@ window.MM = (function () {
     });
     return { byBlock: byBlock, count: n };
   }
-  function selectionMask(sensor) { var s = S.selection; if (!s) return null; var res = cube(sensor).res; s._gm = s._gm || {}; if (!s._gm[res]) s._gm[res] = gridMask(s.method === 'Bounding Boxes' && s.marshPolys ? s.marshPolys : s.polys, s.clip, res); return s._gm[res]; }
+  function selectionMask(sensor, zone) { var s = S.selection; if (!s) return null; var res = cube(sensor).res, key = res + ':' + (zone || 19); s._gm = s._gm || {}; if (!s._gm[key]) s._gm[key] = gridMask(s.method === 'Bounding Boxes' && s.marshPolys ? s.marshPolys : s.polys, s.clip, res, zone); return s._gm[key]; }
 
   // ---------- server COGs: repair for the bundled GeoTIFF reader ----------
   // georaster 1.6.0 bundles geotiff.js 1.0.0-beta.6, which cannot read sparse tiles: GDAL stores an all-nodata block with
@@ -1633,7 +1815,8 @@ window.MM = (function () {
   // ---------- series for any geometry (points, lines, polygons) on the chosen satellite ----------
   // o: { sensor, index, clipPolys (list of polygons, lon/lat rings: pixels outside are ignored), clipFn(lon, lat) -> bool }
   // Resolves to { pts, nImages }. Lines are sampled every res/3 m like ditches; features too small to hold a pixel centre
-  // use the nearest marsh pixel of their centre (within 2 px), the rule the pool series use.
+  // use the nearest marsh pixel of their centre (within 2 px), the rule the pool series use. Every UTM zone whose cube tiles
+  // cover the feature contributes its cells and scenes (zonesFor).
   function geometrySeries(g, o) {
     o = o || {}; var sensor = o.sensor || S.opts.satellite, idx = o.index || S.opts.index; var c = cube(sensor);
     function wrap(r) { return { pts: r && r.pts ? r.pts : [], nImages: r && r.nImages ? r.nImages : 0 }; }
@@ -1644,24 +1827,23 @@ window.MM = (function () {
     }
     return cubeReady().then(function () {
       if (g.type === 'Point') { if (o.clipFn && !o.clipFn(g.coordinates[0], g.coordinates[1])) return { pts: [], nImages: 0 }; return pixelSeries(g.coordinates[0], g.coordinates[1], idx, sensor).then(wrap); }
-      var byBlock = {};
+      var byBlock = {}, zones = zonesFor(featureBbox({ geometry: g }), sensor);
       if (g.type === 'LineString' || g.type === 'MultiLineString') {
-        var have = {}; Object.keys(c.index).forEach(function (t) { have[t] = {}; (c.index[t].blocks || []).forEach(function (bb) { have[t][bb[0] + '_' + bb[1]] = 1; }); });
         var step = Math.max(5, c.res / 3), seen = {}; var parts = g.type === 'LineString' ? [g.coordinates] : g.coordinates;
-        parts.forEach(function (coords) {
-          var utm = coords.map(function (q) { return toUtm(q[0], q[1]); });
+        zones.forEach(function (z) { parts.forEach(function (coords) {
+          var utm = coords.map(function (q) { return toUtm(q[0], q[1], z); });
           for (var i = 0; i < utm.length; i++) {
             var n = i < utm.length - 1 ? Math.max(1, Math.floor(Math.hypot(utm[i + 1][0] - utm[i][0], utm[i + 1][1] - utm[i][1]) / step)) : 0;
             for (var j = 0; j <= n; j++) {
               var E = utm[i][0], N = utm[i][1]; if (n) { E += (utm[i + 1][0] - utm[i][0]) * j / n; N += (utm[i + 1][1] - utm[i][1]) * j / n; }
-              if (o.clipFn) { var ll = fromUtm(E, N); if (!o.clipFn(ll[0], ll[1])) continue; }
-              var loc = cubeLocateUtm(E, N, sensor); var k = loc.tile + ':' + loc.row + ':' + loc.col; if (seen[k]) continue; seen[k] = 1;
-              if (!have[loc.tile] || !have[loc.tile][Math.floor(loc.row / 8) + '_' + Math.floor(loc.col / 8)]) continue;
+              if (o.clipFn) { var ll = fromUtm(E, N, z); if (!o.clipFn(ll[0], ll[1])) continue; }
+              var loc = cubeLocateUtm(E, N, sensor, z); var k = loc.tile + ':' + loc.row + ':' + loc.col; if (seen[k]) continue; seen[k] = 1;
+              if (!blockListed(loc, sensor)) continue;
               (byBlock[loc.block] = byBlock[loc.block] || []).push({ row: loc.row, col: loc.col });
             }
           }
-        });
-      } else { var gm = gridMask(ringsOf(g), o.clipPolys || null, c.res); byBlock = cubePixelsInMask(gm, sensor).byBlock; }
+        }); });
+      } else zones.forEach(function (z) { var bb = cubePixelsInMask(gridMask(ringsOf(g), o.clipPolys || null, c.res, z), sensor).byBlock; Object.keys(bb).forEach(function (k) { byBlock[k] = bb[k]; }); });
       if (!Object.keys(byBlock).length) return centroidPixel();
       return meanSeries(byBlock, idx, null, sensor).then(function (r) { return r && r.pts && r.pts.length ? wrap(r) : centroidPixel(); });
     });
@@ -2173,15 +2355,16 @@ window.MM = (function () {
     S: S, map: map, canvas: canvas, layers: layers, tools: tools, registerTool: registerTool, startTool: startTool, switchTo: switchTo, boot: boot,
     EPOCH_MS: EPOCH_MS, DAY_MS: DAY_MS, YEAR_MS: YEAR_MS, START_YEAR: START_YEAR, MIN_FIT_OBS: MIN_FIT_OBS,
     PALETTES: PALETTES, LABELS: LABELS, MULTI_COLORS: MULTI_COLORS, SITE_COLORS: SITE_COLORS, SEG_COLORS: SEG_COLORS, SEG_TREND: SEG_TREND, SEASONS: SEASONS, CITATIONS: CITATIONS, DATA: DATA,
-    load: load, getJSON: getJSON, fetchTimed: fetchTimed, loadShard: loadShard, loadPoolSeries: loadPoolSeries, loadComplexSeries: loadComplexSeries, loadUnitSeries: loadUnitSeries, withTimeout: withTimeout, serverReady: serverReady, serverUrl: serverUrl,
+    load: load, getJSON: getJSON, fetchTimed: fetchTimed, serverFetch: serverFetch, loadShard: loadShard, loadPoolSeries: loadPoolSeries, loadComplexSeries: loadComplexSeries, loadUnitSeries: loadUnitSeries, withTimeout: withTimeout, serverReady: serverReady, serverUrl: serverUrl,
     el: el, add: add, clearSide: clearSide, titlePanel: titlePanel, thin: thin, button: button, setStatus: setStatus, fmtDate: fmtDate, todayStr: todayStr, labelWithInfo: labelWithInfo, citation: citation, slider: slider, select: select, backButton: backButton, side: side,
-    ringsOf: ringsOf, pointInRing: pointInRing, pointInPolys: pointInPolys, bboxOf: bboxOf, bboxIntersects: bboxIntersects, featureBbox: featureBbox, eachCoord: eachCoord, featureTouchesPolys: featureTouchesPolys, toUtm: toUtm, fromUtm: fromUtm, geodesicM: geodesicM, polysToGeoJSON: polysToGeoJSON,
+    ringsOf: ringsOf, pointInRing: pointInRing, pointInPolys: pointInPolys, bboxOf: bboxOf, bboxIntersects: bboxIntersects, featureBbox: featureBbox, eachCoord: eachCoord, featureTouchesPolys: featureTouchesPolys, toUtm: toUtm, fromUtm: fromUtm, utmCrs: utmCrs, utmZoneOf: utmZoneOf, geodesicM: geodesicM, polysToGeoJSON: polysToGeoJSON,
     inSelection: inSelection, selectionPools: selectionPools, selectionDitches: selectionDitches, selectionScenes: selectionScenes, selectionUnits: selectionUnits, drawHighlight: drawHighlight, exitTool: exitTool, showLanding: showLanding, showAreaSelection: showAreaSelection,
     removeLayer: removeLayer, addToolLayer: addToolLayer, removeToolLayer: removeToolLayer, clearToolLayers: clearToolLayers, clearAllLayers: clearAllLayers,
     armDraw: armDraw, stopDraw: stopDraw, isDrawing: isDrawing, setClickHandler: setClickHandler, addSwitcher: addSwitcher, removeSwitcher: removeSwitcher,
     linearFit: linearFit, xy: xy, fitSeries: fitSeries, percentile: percentile, nearestRank: nearestRank, rampColor: rampColor, hexToRgb: hexToRgb, seasonFilter: seasonFilter, seasonFilterKey: seasonFilterKey, inSeasonKey: inSeasonKey, glowLayer: glowLayer, ICONS: ICONS, limitIndexes: limitIndexes, imagerySwipe: imagerySwipe, stopSwipes: stopSwipes, tideStationFor: tideStationFor, tideTable: tideTable, TIDE_STATIONS: TIDE_STATIONS, dayPts: dayPts,
     trendDataset: trendDataset, scatterDs: scatterDs, drawChart: drawChart, satTitle: satTitle, downloadChartCSV: downloadChartCSV, downloadChartPNG: downloadChart, chartCSV: chartCSV, csvText: csvText, downloadText: downloadText, safeName: safeName, caption: caption, seriesPanel: seriesPanel, legendBlock: legendBlock, mapLegend: mapLegend, mapOpacity: mapOpacity, imageryPair: imageryPair, imageryStill: imageryStill, imageryCatalog: imageryCatalog, openCog: openCog, toKML: toKML, niceStep: niceStep, histBins: histBins, histNote: histNote, fmtTick: fmtTick, panelHistogram: panelHistogram, setBasemap: setBasemap, startMeasure: startMeasure, busy: busy,
     cubeReady: cubeReady, cubeAvailable: cubeAvailable, cube: cube, CUBES: CUBES, pkey: pkey, platName: platName, loadBlock: loadBlock, cubeLocate: cubeLocate, cubeLocateUtm: cubeLocateUtm, pixelSeries: pixelSeries, pixelSeriesFromBlock: pixelSeriesFromBlock, meanSeries: meanSeries, pool: pool, gridMask: gridMask, cubePixelsInMask: cubePixelsInMask, selectionMask: selectionMask, bandIndex: bandIndex,
+    tileZone: tileZone, cubeZones: cubeZones, zonesFor: zonesFor, cubeLocateAll: cubeLocateAll, blockListed: blockListed, pxBlockKey: pxBlockKey, pixelListSeries: pixelListSeries, round4: round4,
     POOL_DS: POOL_DS, POOL_PROVENANCE: POOL_PROVENANCE, poolDataset: poolDataset, poolSlopeProps: poolSlopeProps, poolSlopeOf: poolSlopeOf, poolStatsLine: poolStatsLine, poolSeriesPts: poolSeriesPts, seriesDir: seriesDir, enableSentinel2: enableSentinel2, loadServerRaster: loadServerRaster, loadSlopeRaster: loadSlopeRaster,
     compareOn: compareOn, compareOff: compareOff,
     geometrySeries: geometrySeries, uploadDialog: uploadDialog, featureName: featureName, featureDate: featureDate, parseDate: parseDate, nameColumn: nameColumn, dateColumn: dateColumn, matchColumn: matchColumn, explodeGeometry: explodeGeometry, sitesFromGeoJSON: sitesFromGeoJSON, readShapefiles: readShapefiles, fitToGeometries: fitToGeometries, inSelectedArea: inSelectedArea, readGeoPackage: readGeoPackage, readKml: readKml, shapefileZip: shapefileZip, kmlToGeoJSON: kmlToGeoJSON, UPLOAD_CRS: UPLOAD_CRS

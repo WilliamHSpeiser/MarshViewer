@@ -13,7 +13,7 @@
  "counts": {
   "ME": {
    "pools": 5550,
-   "pools_with_slope": 5500,
+   "pools_with_slope": 5550,
    "pools_in_a_unit": 5550,
    "connected_pools": 114,
    "units": 4627
@@ -34,7 +34,7 @@
   },
   "CT": {
    "pools": 1543,
-   "pools_with_slope": 1539,
+   "pools_with_slope": 1543,
    "pools_in_a_unit": 1543,
    "connected_pools": 140,
    "units": 2499
@@ -44,7 +44,63 @@
  "units_source": "all_marsh_units.gpkg",
  "pools_source": "ne_flagship_2of3_8state_bldgfiltered.gpkg",
  "pool_id_source": "pool_state_geo_2026-10-20.csv",
- "slopes_source": "MassMarsh Pool Viewer per-state pool files (build_pool_viewer_data.py), property sl: least-squares slope of pool-mean Landsat MNDWI on June-August scenes, 1985-2026 (at least 14 scenes), MNDWI per year",
+ "slopes_source": "Landsat 5-9 MNDWI per day, mean over the pool's cube pixels (pixel centres inside the full-resolution polygon, else the stored pixel nearest its centroid within 2 pixels; every UTM zone of the cube), from 1985; least-squares slope per year of the summer (June-August) values, at least 14 scenes (sl, t, sig, n, tr), and of all values (sly, ty, sigy, ny, try): the MassMarsh Pool Viewer method (fill_pool_series_from_cube.py, recompute_pool_slopes.py); cube pixel_cube_marshviewer, 2026-12-18 01:37 UTC",
  "connected_source": "hydrology_ME_NH_MA_RI_CT.gpkg: c = 1 where the pool is within 1 m of a mapped channel or ditch (class 'connected pool')",
- "pool_unit_link": "u = ids of the marsh units (vegetated and unvegetated parts merged by FID_CMU) a pool polygon intersects (full-resolution shapes, EPSG:5070)"
+ "pool_unit_link": "u = ids of the marsh units (vegetated and unvegetated parts merged by FID_CMU) a pool polygon intersects (full-resolution shapes, EPSG:5070)",
+ "pools_v4": {
+  "generated": "2026-12-17 23:55 UTC",
+  "source": "pools_v4_consensus_ME+NH+MA+RI+CT.gpkg",
+  "counts": {
+   "ME": {
+    "pools": 51050,
+    "pools_in_a_unit": 43166,
+    "connected_pools": 1414,
+    "pools_with_slope": 51050
+   },
+   "NH": {
+    "pools": 15670,
+    "pools_in_a_unit": 13687,
+    "connected_pools": 523,
+    "pools_with_slope": 15664
+   },
+   "MA": {
+    "pools": 66400,
+    "pools_in_a_unit": 61003,
+    "connected_pools": 3744,
+    "pools_with_slope": 66400
+   },
+   "RI": {
+    "pools": 3508,
+    "pools_in_a_unit": 0,
+    "connected_pools": 299,
+    "pools_with_slope": 3508
+   },
+   "CT": {
+    "pools": 8983,
+    "pools_in_a_unit": 8489,
+    "connected_pools": 1311,
+    "pools_with_slope": 8983
+   }
+  },
+  "cleaning": {
+   "building_fp": 22,
+   "ri_ct_duplicates": 1849,
+   "nested": 43,
+   "rule": "drop is_building_fp = 1; Connecticut-run pools kept only in CT, the other run only outside CT; drop pools inside another pool"
+  },
+  "pools_only_in_undrawn_units": 0,
+  "connected": {
+   "pools_in_states": 145611,
+   "parts_absorbed": 4792,
+   "parts_trimmed": 4195,
+   "channel_features": 134345,
+   "ditch_features": 84952,
+   "connected": 7291,
+   "touching": 6342,
+   "within_1m_not_touching": 949
+  },
+  "connected_source": "build_hydrology_layer.py rules 1-5 re-run with the v4 pools (in memory): c = 1 where the pool is within 1 m of a channel or ditch after the pools absorbed or trimmed the overlapping parts; the published channels and ditches are unchanged",
+  "unit_stats": "hydro/unit_stats_v4.json: v4 pool areas per unit less the overlap with the published channels and ditches",
+  "slopes_source": "Landsat 5-9 MNDWI per day, mean over the pool's cube pixels (pixel centres inside the full-resolution polygon, else the stored pixel nearest its centroid within 2 pixels; every UTM zone of the cube), from 1985; least-squares slope per year of the summer (June-August) values, at least 14 scenes (sl, t, sig, n, tr), and of all values (sly, ty, sigy, ny, try): the MassMarsh Pool Viewer method (fill_pool_series_from_cube.py, recompute_pool_slopes.py); cube pixel_cube_marshviewer, 2026-12-18 01:37 UTC"
+ }
 }

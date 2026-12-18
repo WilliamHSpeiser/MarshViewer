@@ -1,0 +1,136 @@
+{
+ "generated": "2026-12-17 23:55 UTC",
+ "version": "v4",
+ "pool_id": "pid = fid of pools_v4_consensus_ME+NH+MA+RI+CT.gpkg (v4 namespace, not the v2 pid): pid <= 137777 is the fid in pools_v4_consensus_ME+NH+MA+RI.gpkg, a larger pid minus 137777 the fid in pools_v4_consensus_CT.gpkg",
+ "source": {
+  "file": "pools_v4_consensus_ME+NH+MA+RI+CT.gpkg",
+  "bytes": 129970176,
+  "mtime": "2026-12-17T16:03:10",
+  "sha256": "aae7947b6edbc73fa003f30d3196da5e050584c17dc82a54948e9af76970de89"
+ },
+ "state": "geographic state: TIGER 2023 polygon holding the pool centroid (EPSG:5070), nearest state otherwise",
+ "cleaning": {
+  "building_fp": 22,
+  "ri_ct_duplicates": 1849,
+  "nested": 43,
+  "rule": "drop is_building_fp = 1; Connecticut-run pools kept only in CT, the other run only outside CT; drop pools inside another pool"
+ },
+ "simplify_m": 0.5,
+ "coordinate_decimals": 6,
+ "compression": "gzip",
+ "states": {
+  "ME": {
+   "file": "ME.geojson.gz",
+   "n": 51050,
+   "bbox": [
+    -70.82098,
+    43.06956,
+    -66.98536,
+    44.94785
+   ]
+  },
+  "NH": {
+   "file": "NH.geojson.gz",
+   "n": 15670,
+   "bbox": [
+    -70.93816,
+    42.86303,
+    -70.71579,
+    43.19545
+   ]
+  },
+  "MA": {
+   "file": "MA.geojson.gz",
+   "n": 66400,
+   "bbox": [
+    -71.32562,
+    41.25508,
+    -69.93126,
+    42.87141
+   ]
+  },
+  "RI": {
+   "file": "RI.geojson.gz",
+   "n": 3508,
+   "bbox": [
+    -71.85587,
+    41.17486,
+    -71.14564,
+    41.77671
+   ]
+  },
+  "CT": {
+   "file": "CT.geojson.gz",
+   "n": 8983,
+   "bbox": [
+    -73.47547,
+    41.05094,
+    -71.84527,
+    41.36479
+   ]
+  }
+ },
+ "slopes": {
+  "generated": "2026-12-18 01:37 UTC",
+  "method": "Landsat 5-9 MNDWI per day, mean over the pool's cube pixels (pixel centres inside the full-resolution polygon, else the stored pixel nearest its centroid within 2 pixels; every UTM zone of the cube), from 1985; least-squares slope per year of the summer (June-August) values, at least 14 scenes (sl, t, sig, n, tr), and of all values (sly, ty, sigy, ny, try): the MassMarsh Pool Viewer method (fill_pool_series_from_cube.py, recompute_pool_slopes.py)",
+  "cube": "pixel_cube_marshviewer",
+  "cube_generated": "2026-12-18 00:06 UTC",
+  "cube_complete": true,
+  "zones": [
+   18,
+   19,
+   20
+  ],
+  "tiles_built": 88,
+  "tiles_pending": [],
+  "pools": 145611,
+  "pools_pending": 0,
+  "pools_with_pixels": 145611,
+  "pools_without_pixels": 0,
+  "pools_with_series": 145611,
+  "pools_with_slope": 145605,
+  "by_state": {
+   "ME": {
+    "pools": 51050,
+    "no_pixels": 0,
+    "with_slope": 51050,
+    "zones_1": 46405,
+    "zones_2": 4645,
+    "zones_3": 0
+   },
+   "NH": {
+    "pools": 15670,
+    "no_pixels": 0,
+    "with_slope": 15664,
+    "zones_1": 322,
+    "zones_2": 15348,
+    "zones_3": 0
+   },
+   "MA": {
+    "pools": 66400,
+    "no_pixels": 0,
+    "with_slope": 66400,
+    "zones_1": 51366,
+    "zones_2": 15034,
+    "zones_3": 0
+   },
+   "RI": {
+    "pools": 3508,
+    "no_pixels": 0,
+    "with_slope": 3508,
+    "zones_1": 313,
+    "zones_2": 3195,
+    "zones_3": 0
+   },
+   "CT": {
+    "pools": 8983,
+    "no_pixels": 0,
+    "with_slope": 8983,
+    "zones_1": 10,
+    "zones_2": 8973,
+    "zones_3": 0
+   }
+  },
+  "px": "[zone, xi, yi, row, col] per pixel in series order: tile z<zone>_x<xi>_y<yi>, block <row//8>_<col//8>; [] no pixel; null not computed"
+ }
+}

@@ -14,13 +14,17 @@ Outputs (data/, served with the site):
                        st, fid (FID_CMU of the USGS file), a (area of the full merged shape, m2).
                        Pool membership (u in the pool files) is computed on the full-resolution merged units, not on these.
   units/index.json     {states: {ST: {file, n, bbox}}, citations: {ST: text}, generated}
-  pools/<ST>.geojson   pools whose geographic state is ST, 1 m simplified, 6 decimals. Properties: pid (pool_idx, the row id of the
-                       flagship inventory), st, a (area_m2), sl (Landsat MNDWI slope, MNDWI/yr, summer Jun-Aug scenes 1985-2026,
-                       the Pool Viewer's default colouring), t, sig (0/1, |t| >= 2), n (summer scenes), u ([uid, ...]: the marsh
-                       units the pool polygon intersects, any state; empty when it touches none), c (1 = connected to the
-                       tidal network: within 1 m of a mapped channel or ditch in the hydrology layer of 2026-12-15, else 0)
-  pools/index.json     {states: {ST: {file, n, bbox}}, generated}
-  meta.json            provenance and counts
+  pools/<ST>.geojson   pools whose geographic state is ST, 1 m simplified, 6 decimals. Properties: pid (pool_idx of
+                       pool_state_geo_2026-10-20.csv, the id of the unfiltered pool inventory; not a row number), st, a (area_m2),
+                       sl (Landsat MNDWI slope, MNDWI/yr, summer Jun-Aug scenes 1985-2026, the Pool Viewer's default colouring), t,
+                       sig (0/1, |t| >= 2), n (summer scenes), u ([uid, ...]: the marsh units the pool polygon intersects, any state;
+                       empty when it touches none), c (1 = connected to the tidal network: within 1 m of a mapped channel or ditch in
+                       the hydrology layer of 2026-12-15, else 0).
+                       sl, t, sig and n written here are the Pool Viewer's values; scripts/build_pool_slopes.py --version v2 then
+                       recomputes them from the MarshViewer pixel cube (William, 2026-12-17) and adds tr, sly, ty, sigy, ny, try and
+                       px (the cube pixels of each pool's series), so run it after every run of this script.
+  pools/index.json     {states: {ST: {file, n, bbox}}, generated} (build_pool_slopes.py adds a "slopes" block)
+  meta.json            provenance and counts (build_pools_v4.py adds a "pools_v4" block, build_pool_slopes.py the slope sources)
 
 Sources:
   units   PoolPaper_Analyses_June2026/Results/all_marsh_units.gpkg (the conceptual marsh units assembled for the pool analysis)
@@ -28,8 +32,12 @@ Sources:
           PoolPaper_Analyses_June2026/Results/pool_state_geo_2026-10-20.csv (pool_idx per row)
   connected  Channel_Work/output_polygons/November2026/Hydrology/hydrology_ME_NH_MA_RI_CT.gpkg (class 'connected pool'), joined on
           location_id; the channel and ditch shapes and the per-unit statistics come from scripts/build_hydrology_features.py
-  slopes  the per-state pool files of the MassMarsh Pool Viewer (enviroviewer-site/data/pool-viewer/pools/<ST>.geojson, built by
-          build_pool_viewer_data.py from the same inventory), joined on pid, so the two sites colour a pool identically
+  slopes  first the per-state pool files of the MassMarsh Pool Viewer (enviroviewer-site/data/pool-viewer/pools/<ST>.geojson, built
+          by build_pool_viewer_data.py from the same inventory, fields last written by recompute_pool_slopes.py), joined on pid;
+          replaced by build_pool_slopes.py --version v2 (same method, on the MarshViewer cube of every UTM zone)
+
+Order of the builds: this script, build_hydrology_features.py, build_pools_v4.py, build_pool_slopes.py --version v2 and --version v4,
+build_uvvr_unit_means.py; then scripts/publish_data.sh and a DATA_VERSION bump in massmarsh/core.js.
   citations  the USGS metadata next to each state's unit shapefile (UMass_SaltMarsh/Data/GIS_Data/MarshUnits/CMU_<ST>/*.xml)
 
 Env Chapter3:  python scripts/build_hydrology_data.py
@@ -203,7 +211,8 @@ def main():
                            'sl': p.sl.values, 't': p.t.values, 'sig': p.sig.values, 'n': p.n.values, 'u': p.u.values, 'c': p.c.values},
                           geometry=simplified(pe, 1).values, crs=4326)
     for c in ('sig', 'n'): pw[c] = pw[c].astype('Int64').astype(object).where(pw[c].notna(), None)
-    pindex = {'generated': now, 'pool_id': 'pid = pool_idx (flagship inventory row id)', 'simplify_m': 1, 'coordinate_decimals': 6, 'states': {}}
+    pindex = {'generated': now, 'pool_id': 'pid = pool_idx of pool_state_geo_2026-10-20.csv (id of the unfiltered pool inventory ne_pools_detailed.csv, not a row number)',
+              'simplify_m': 1, 'coordinate_decimals': 6, 'states': {}}
     counts = {}
     for s in STATES:
         g = pw[pw.st == s]; n, dropped = dump_geojson(g, os.path.join(OUT, 'pools', f'{s}.geojson'), 6)
@@ -214,11 +223,12 @@ def main():
 
     meta = {'generated': now, 'states': STATES, 'skipped': SKIPPED, 'counts': counts, 'pools_only_in_undrawn_units': orphan,
             'units_source': os.path.basename(UNITS), 'pools_source': os.path.basename(FLAGSHIP), 'pool_id_source': os.path.basename(STATE_GEO),
-            'slopes_source': 'MassMarsh Pool Viewer per-state pool files (build_pool_viewer_data.py), property sl: least-squares slope of pool-mean Landsat MNDWI on June-August scenes, 1985-2026 (at least 14 scenes), MNDWI per year',
+            'slopes_source': 'MassMarsh Pool Viewer per-state pool files (build_pool_viewer_data.py, recompute_pool_slopes.py), property sl: least-squares slope of pool-mean Landsat MNDWI on June-August scenes, 1985-2026 (at least 14 scenes), MNDWI per year; interim until build_pool_slopes.py --version v2 recomputes them from the MarshViewer cube',
             'connected_source': os.path.basename(HYDRO) + ": c = 1 where the pool is within 1 m of a mapped channel or ditch (class 'connected pool')",
             'pool_unit_link': 'u = ids of the marsh units (vegetated and unvegetated parts merged by FID_CMU) a pool polygon intersects (full-resolution shapes, EPSG:5070)'}
     json.dump(meta, open(os.path.join(OUT, 'meta.json'), 'w'), indent=1)
-    print('done', flush=True)
+    print('done. Next: build_hydrology_features.py, build_pools_v4.py, then build_pool_slopes.py --version v2 and --version v4 '
+          '(the v2 pool files now carry the Pool Viewer slopes and no px)', flush=True)
 
 
 if __name__ == '__main__':

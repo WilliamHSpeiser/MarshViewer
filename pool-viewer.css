@@ -88,8 +88,10 @@ html, body { height: 100%; margin: 0; }
 .pv-map-opacity-label { min-width: 48px; text-align: right; }
 .pv-map-opacity-val { width: 24px; text-align: right; }
 .pv-map-opacity-rows { max-height: 45vh; overflow-y: auto; margin-bottom: 4px; }
-.pv-map-opacity-head { cursor: pointer; font-weight: bold; text-align: center; user-select: none; padding: 1px 2px; }
-.pv-map-opacity-head:hover { color: #00bcd4; }
+.pv-map-opacity-head { font-weight: bold; text-align: center; user-select: none; padding: 1px 2px; }
+.pv-map-opacity-allrow .pv-map-opacity-label { font-weight: bold; }
+.pv-map-opacity-tri { border: 1px solid #bbb; background: #fff; border-radius: 3px; cursor: pointer; font-size: 10px; line-height: 14px; padding: 1px 5px; color: #333; }
+.pv-map-opacity-tri:hover { color: #00bcd4; border-color: #00bcd4; }
 .pv-maptool { position: relative; }
 .pv-maptool-btn { width: 34px; height: 34px; border: 1px solid #bbb; border-radius: 4px; background: rgba(255,255,255,0.75); color: #333; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
 .pv-maptool-btn:hover { background: rgba(255,255,255,0.95); color: #00838f; }
@@ -224,3 +226,20 @@ input.pv-wb-slider:disabled { cursor: default; }
 .hv-leg-row { display: flex; align-items: center; gap: 6px; margin-top: 5px; font-size: 11px; }
 .hv-leg-row:first-child { margin-top: 0; }
 .hv-swatch { display: inline-block; width: 16px; height: 10px; border: 1px solid #555; }
+
+/* MarshViewer Hydrology Viewer: the channel / ditch time series inside a map pop-up (2026-12-17). The series panel's buttons, selects
+   and text boxes are styled for the side panel (.pv-side) only; these rules give them the same look in the pop-up. The width is set by
+   the pop-up options (minWidth = maxWidth), the height scrolls inside the pop-up. */
+.hv-ts-popup .leaflet-popup-content { overflow-x: hidden; }
+.hv-ts-popup .hv-ts-body { border-top: 1px solid #ddd; margin-top: 8px; padding-top: 2px; }
+.hv-ts-popup .hv-ts-body .pv-h { margin: 6px 0 2px 0; }
+.hv-ts-trend { font-size: 13px; font-weight: bold; color: #222; margin: 4px 0 0 0; }
+.hv-ts-popup button:not(.pv-chart-expand) { font: bold 12px Roboto, Arial, sans-serif; color: #222; padding: 5px 10px; margin: 4px 6px 4px 0; background: #f5f5f5; border: 1px solid #d0d0d0; border-radius: 3px; cursor: pointer; text-align: center; }
+.hv-ts-popup button:not(.pv-chart-expand):hover:not(:disabled) { background: #e9e9e9; }
+.hv-ts-popup button:not(.pv-chart-expand):disabled { opacity: 0.45; cursor: default; }
+.hv-ts-popup select, .hv-ts-popup input[type=text] { font: 12px Roboto, Arial, sans-serif; padding: 3px 6px; border: 1px solid #ccc; border-radius: 3px; background: #fff; color: #222; }
+.hv-ts-popup select { font-weight: bold; }
+.hv-ts-popup .pv-chart-ctl button:not(.pv-chart-expand) { font-size: inherit; font-weight: normal; padding: 1px 8px; margin: 0; }
+.hv-ts-popup .pv-chart-ctl select { font-weight: normal; padding: 1px 4px; }
+.hv-ts-popup .pv-chart-ctl input[type=number] { font: inherit; padding: 1px 4px; border: 1px solid #ccc; border-radius: 3px; }
+.hv-ts-popup .pv-row { margin: 4px 0; }

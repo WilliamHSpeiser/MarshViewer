@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,400;0,700;1,400;1,700&display=swap">
   <link rel="stylesheet" href="theme.css?v=20261208a">
   <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="pool-viewer.css?v=20261215a">
+  <link rel="stylesheet" href="pool-viewer.css?v=20261217d">
   <link rel="stylesheet" href="massmarsh/portal.css?v=20261208a">
   <style>
     /* header laid out like massmarshviewer.com: 70 px, #fafafa, 50 px logo, 400 x 38 white rounded search box */
@@ -100,11 +100,15 @@
   <script src="https://unpkg.com/georaster@1.6.0/dist/georaster.browser.bundle.min.js"></script>
   <script src="https://unpkg.com/georaster-layer-for-leaflet@3.10.0/dist/georaster-layer-for-leaflet.min.js"></script>
   <script src="https://unpkg.com/pmtiles@3.2.1/dist/pmtiles.js"></script>
-  <script>window.MM_DATA_BASE = 'data/';</script>
-  <script src="massmarsh/core.js?v=20261217a"></script>
+  <script>
+    window.MM_DATA_BASE = 'data/';
+    // the Landsat pixel cube (pixel_cube/ in these folders): the NAS copy served by marsh01, marsh02's mirror as the fallback (core.js serverReady)
+    window.MM_HOSTS = ['https://marsh01.ecs.umass.edu/web/massmarsh_rs/marshviewer/', 'https://marsh02.ecs.umass.edu:8443/share/massmarsh_rs/marshviewer/'];
+  </script>
+  <script src="massmarsh/core.js?v=20261217d"></script>
   <!-- tool modules: the Hydrology Viewer and the UVVR Viewer are built; tools-pending.js lists landing entries that are not
        built yet (none now); the remaining massmarsh/tool-*.js are the MassMarsh originals, not loaded -->
-  <script src="massmarsh/tool-hydrology.js?v=20261216a"></script>
+  <script src="massmarsh/tool-hydrology.js?v=20261217d"></script>
   <script src="massmarsh/tool-uvvr.js?v=20261217a"></script>
   <script src="massmarsh/tools-pending.js?v=20261208k"></script>
   <script>MM.boot();</script>

@@ -1,2 +1,4 @@
 .backups/
 scripts/__pycache__/
+# local test links (?local=1 reads data/server/pixel_cube, a symlink to the local cube); never committed or published
+data/server/
